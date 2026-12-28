@@ -11,7 +11,7 @@ export function SemPerfil({ agora, titulo }: { agora: string; titulo: string }) 
       <Moldura contexto={longDate(agora)} titulo={titulo} resumo="Nenhum perfil cadastrado" />
       <div className="area grid flex-1 content-start justify-items-start gap-4 px-4 py-8 mesa:px-8">
         <p className="max-w-[66ch] text-tinta-2">
-          As oportunidades aparecem aqui quando houver um perfil para procurar por ele. O seu currículo já basta para começar.
+          Vagas e freelas aparecem aqui quando houver um perfil para procurar por ele. O seu currículo já basta para começar.
         </p>
         <div className="flex flex-wrap gap-2">
           <Link href="/perfis/importar" className={botao("acao")}>

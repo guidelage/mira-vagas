@@ -1,16 +1,18 @@
 import type { Provider } from "../ai/catalog.ts";
 import type { Job } from "../ai/run.ts";
 import { money, payRate } from "../format.ts";
-import type { Evidence, Pay } from "../opportunities/types.ts";
+import type { Example } from "../opportunities/feedback.ts";
+import type { Evidence, FeedbackReason, Pay } from "../opportunities/types.ts";
 import { factText } from "../profiles/facts.ts";
-import type { Amount, Fact, ProfileRecord, Regime, WorkMode } from "../profiles/types.ts";
+import { belowFloor, inWords, minimumsOf } from "../profiles/learned.ts";
+import type { Fact, ProfileRecord, Regime, WorkMode } from "../profiles/types.ts";
 
 /*
  * A nota dos anúncios. O modelo lê alguns de cada vez contra os fatos do perfil e devolve
  * as partes; quem soma, confere os fatos e aplica os limites é este arquivo.
  */
 
-export const PROMPT_VERSION = "triagem-2";
+export const PROMPT_VERSION = "triagem-3";
 
 /**
  * Quantos anúncios cabem em um pedido. Plano gratuito costuma contar pedidos por dia, então
@@ -19,7 +21,7 @@ export const PROMPT_VERSION = "triagem-2";
  */
 const WIDE = { ads: 10, chars: 40_000 };
 const NARROW = { ads: 3, chars: 7_000 };
-const BATCHES: Record<Provider, { ads: number; chars: number }> = { anthropic: WIDE, openai: WIDE, gemini: WIDE, openrouter: WIDE, groq: NARROW, custom: NARROW };
+const BATCHES: Record<Provider, { ads: number; chars: number }> = { anthropic: WIDE, openai: WIDE, gemini: WIDE, openrouter: WIDE, nvidia: WIDE, groq: NARROW, custom: NARROW };
 
 /** O próximo lote da fila, que perde esses anúncios. Pelo menos um vai sempre. */
 export function nextBatch(queue: Ad[], provider: Provider): Ad[] {
@@ -87,6 +89,8 @@ Salário não informado e empresa confidencial são comuns e não são alerta.
 
 nao_aceita: o código do item que a pessoa não aceita e que o anúncio contém com clareza, como "N1". Vazio se nenhum, ou se for só suspeita.
 
+votos: se o perfil vier com exemplos do que a pessoa aprovou e recusou, use só para entender o gosto dela em cargo, faixa, lugar e nível. Parecido com o recusado perde pontos na parte do motivo; parecido com o aprovado não ganha ponto sem fato que comprove.
+
 As notas são inteiros. Use a escala toda e não arredonde para agradar: a maioria dos anúncios não serve.
 - aderencia, de 0 a 50: quanto do que o anúncio pede os fatos comprovam, com peso maior para os requisitos obrigatórios. Outra área fica abaixo de 10.
 - senioridade, de 0 a 15: o nível pedido contra a experiência que os fatos mostram. Muito acima ou muito abaixo perde pontos.
@@ -120,9 +124,9 @@ const FOCUS = { job: "vagas de emprego", gig: "freelas e projetos", both: "vagas
 export type Batch = ReadonlyMap<string, Assessment>;
 
 /** O perfil é o mesmo para a fila inteira, então vai junto das instruções; só os anúncios mudam. */
-export function triageJobs(profile: ProfileRecord): (ads: readonly Ad[]) => Job<Batch> {
+export function triageJobs(profile: ProfileRecord, examples: readonly Example[] = []): (ads: readonly Ad[]) => Job<Batch> {
   const facts = profile.facts.slice(0, MAX_FACTS);
-  const system = `${SYSTEM}\n\n${describeProfile(profile, facts)}`;
+  const system = `${SYSTEM}\n\n${describeProfile(profile, facts)}${describeExamples(examples)}`;
   return (ads) => ({
     task: "triage",
     profileId: profile.id,
@@ -163,6 +167,7 @@ export function assessAll(json: unknown, ads: readonly Ad[], profile: Parameters
 }
 
 function describeProfile(profile: ProfileRecord, facts: readonly Fact[]): string {
+  const refused = notAccepted(profile);
   const minimum = [
     profile.focus !== "gig" && profile.salary && `${money(profile.salary)} por mês`,
     profile.focus !== "job" && profile.hourlyRate && `${money(profile.hourlyRate)} por hora`,
@@ -177,10 +182,23 @@ function describeProfile(profile: ProfileRecord, facts: readonly Fact[]): string
     profile.workModes.length > 0 && `Aceita trabalhar: ${profile.workModes.map((mode) => MODES[mode]).join(", ")}`,
     profile.focus !== "gig" && profile.regimes.length > 0 && `Aceita vínculo: ${profile.regimes.map((regime) => REGIMES[regime]).join(", ")}`,
     minimum.length > 0 && `Mínimo aceito: ${minimum.join("; ")}`,
-    profile.dealbreakers.length > 0 && `Não aceita:\n${profile.dealbreakers.map((item, i) => `N${i + 1}: ${item}`).join("\n")}`,
+    refused.length > 0 && `Não aceita:\n${refused.map((item, i) => `N${i + 1}: ${item}`).join("\n")}`,
     `Fatos:\n${facts.length > 0 ? facts.map((fact, i) => `F${i + 1}: ${describeFact(fact)}`).join("\n") : "nenhum cadastrado"}`,
   ];
   return `<perfil>\n${lines.filter(Boolean).join("\n")}\n</perfil>`;
+}
+
+/** O que a pessoa escreveu e o que ela ensinou com os votos, na ordem dos códigos N1, N2... */
+const notAccepted = ({ dealbreakers, learned }: Pick<ProfileRecord, "dealbreakers" | "learned">) => [...dealbreakers, ...inWords(learned)];
+
+const REASONS: Record<FeedbackReason, string> = { out_of_area: "fora da área", low_pay: "valor baixo", location: "local não serve", seniority: "nível errado", scam: "parece golpe" };
+
+/** Os últimos votos, uma linha cada. O título é de terceiros: não pode fechar a marcação. */
+export function describeExamples(examples: readonly Example[]): string {
+  if (examples.length === 0) return "";
+  const lines = examples.map(({ liked, reason, title, source, engagement, location, pay }) =>
+    [`${liked ? "Aprovou" : `Recusou${reason ? ` (${REASONS[reason]})` : ""}`}: ${title.slice(0, 90)}`, location?.slice(0, 40), engagement?.slice(0, 40), pay && payRate(pay), source].filter(Boolean).join(" | ").replace(/[<>]/g, "").replace(/\s+/g, " "));
+  return `\n\n<votos>\n${lines.join("\n")}\n</votos>`;
 }
 
 /** O que o fato diz, em uma linha: o que a IA lê e o único lugar de onde um número pode sair. */
@@ -200,7 +218,7 @@ export function describeAd({ track, title, company, location, engagement, descri
     `\n${description?.slice(0, MAX_AD) ?? "O anúncio não traz mais texto."}`,
   ];
   // O texto do anúncio não consegue fechar a marcação e se passar por instrução.
-  return `<anuncio${code ? ` codigo="${code}"` : ""}>\n${lines.filter(Boolean).join("\n").replace(/<\/?\s*(anuncio|perfil)\b[^>]*>/gi, "")}\n</anuncio>`;
+  return `<anuncio${code ? ` codigo="${code}"` : ""}>\n${lines.filter(Boolean).join("\n").replace(/<\/?\s*(anuncio|perfil|votos)\b[^>]*>/gi, "")}\n</anuncio>`;
 }
 
 const clean = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "").slice(0, max);
@@ -208,7 +226,7 @@ const clean = (value: unknown, max: number) => (typeof value === "string" ? valu
 const numberOf = (code: unknown, letter: string) => Number(new RegExp(`^${letter}(\\d+)$`, "i").exec(clean(code, 8))?.[1] ?? 0);
 
 /** Soma as partes e aplica os limites que não dependem da opinião do modelo. Resposta sem forma lança. */
-export function assess(json: unknown, ad: Ad, profile: Pick<ProfileRecord, "dealbreakers" | "salary" | "hourlyRate">, facts: readonly Fact[]): Assessment {
+export function assess(json: unknown, ad: Ad, profile: Pick<ProfileRecord, "dealbreakers" | "salary" | "hourlyRate" | "learned">, facts: readonly Fact[]): Assessment {
   const raw = (typeof json === "object" && json !== null ? json : {}) as Record<string, unknown>;
   if (!Array.isArray(raw.requisitos) || !Array.isArray(raw.alertas)) throw new TypeError("Resposta sem requisitos ou alertas.");
   const part = (name: keyof typeof MAX_SCORES) => {
@@ -227,7 +245,7 @@ export function assess(json: unknown, ad: Ad, profile: Pick<ProfileRecord, "deal
     return [{ requirement, factId: fact?.id ?? null, fact: fact ? factText(fact) : null }];
   }).slice(0, MAX_REQUIREMENTS);
 
-  const dealbreaker = profile.dealbreakers[numberOf(raw.nao_aceita, "N") - 1];
+  const dealbreaker = notAccepted(profile)[numberOf(raw.nao_aceita, "N") - 1];
   const minimum = shortfall(ad.pay, profile);
   const flags = [
     dealbreaker && `Tem o que você não aceita: ${dealbreaker}`,
@@ -242,11 +260,8 @@ export function assess(json: unknown, ad: Ad, profile: Pick<ProfileRecord, "deal
   return { score: dealbreaker ? Math.min(total, DEALBREAKER_CAP) : total, evidence, redFlags: [...new Set(flags)].slice(0, MAX_FLAGS) };
 }
 
-/** O mínimo que o anúncio não alcança. Só compara a mesma moeda no mesmo período; ano vira mês. */
-function shortfall(pay: Pay | null, { salary, hourlyRate }: { salary: Amount | null; hourlyRate: Amount | null }): string | null {
-  if (!pay || pay.period === "total") return null;
-  const minimum = pay.period === "hour" ? hourlyRate : salary;
-  if (!minimum || minimum.currency !== pay.currency) return null;
-  const offered = pay.period === "year" ? pay.amount / 12 : pay.amount;
-  return offered < minimum.amount ? `${money(minimum)} por ${pay.period === "hour" ? "hora" : "mês"}` : null;
+/** O mínimo que o anúncio não alcança, em palavras. */
+function shortfall(pay: Pay | null, profile: Parameters<typeof minimumsOf>[0]): string | null {
+  const floor = belowFloor(pay, minimumsOf(profile));
+  return floor && `${money({ amount: floor.cents / 100, currency: floor.currency })} por ${{ hour: "hora", month: "mês", total: "projeto" }[floor.period]}`;
 }

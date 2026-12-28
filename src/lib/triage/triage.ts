@@ -3,10 +3,11 @@ import { AiError, type Failure } from "../ai/errors.ts";
 import { runJob } from "../ai/run.ts";
 import type { Prisma } from "../../generated/prisma/client.ts";
 import type { Db } from "../db/client.ts";
-import { blocker, loadBlocklist } from "../opportunities/blocklist.ts";
 import { advanceTo } from "../opportunities/board.ts";
 import { inFocus } from "../opportunities/focus.ts";
+import { loadExamples } from "../opportunities/feedback.ts";
 import { reachOf } from "../opportunities/reach.ts";
+import { loadScreen, payOf } from "../opportunities/screen.ts";
 import { loadRecord } from "../profiles/profiles.ts";
 import { nextBatch, triageJobs, type Ad } from "./prompt.ts";
 
@@ -34,7 +35,7 @@ export interface TriageSummary {
 }
 
 /** O que ainda não tem nota e pede decisão, do mais novo para o mais antigo. */
-const unscored = (profileId: string) => ({ ...inFocus(profileId), score: null, stage: { in: ["found", "triaged"] } }) satisfies Prisma.OpportunityWhereInput;
+const unscored = (profileId: string) => ({ ...inFocus(profileId), score: null, archivedAt: null, stage: { in: ["found", "triaged"] } }) satisfies Prisma.OpportunityWhereInput;
 
 /**
  * Dá nota ao que falta, em lotes: vários anúncios por pedido, porque é por pedido que o
@@ -44,18 +45,18 @@ const unscored = (profileId: string) => ({ ...inFocus(profileId), score: null, s
  */
 export async function scorePending(db: Db, profileId: string, deps: TriageDeps = {}): Promise<TriageSummary> {
   const { onProgress, only, ...ai } = deps;
-  const [profile, blocklist, rows] = await Promise.all([
+  const [profile, screen, examples, rows] = await Promise.all([
     loadRecord(db, profileId),
-    loadBlocklist(db),
+    loadScreen(db, profileId),
+    loadExamples(db, profileId),
     db.opportunity.findMany({ where: only ? { ...inFocus(profileId), score: null, id: only } : unscored(profileId), orderBy: { publishedAt: "desc" } }),
   ]);
   if (!profile) return { scored: 0, left: 0, stopped: null };
-  const blocked = blocker(blocklist);
-  const queue = rows.filter((row) => !blocked(row) && (only || reachOf(profile, row) !== "away")).map(toAd);
+  const queue = (only ? rows : screen(rows).shown.filter((row) => reachOf(profile, row) !== "away")).map(toAd);
   const total = queue.length;
   if (total === 0) return { scored: 0, left: 0, stopped: null };
 
-  const jobFor = triageJobs(profile);
+  const jobFor = triageJobs(profile, examples);
   /** Lotes que falharam e voltam menores, na frente da fila. */
   const again: Ad[][] = [];
   const retried = new Set<string>();
@@ -118,7 +119,7 @@ export async function scorePending(db: Db, profileId: string, deps: TriageDeps =
 
 type Row = Awaited<ReturnType<Db["opportunity"]["findMany"]>>[number];
 
-const toAd = ({ id, track, title, company, location, engagement, description, payCents, payCurrency, payPeriod }: Row): Ad => ({
+const toAd = ({ id, track, title, company, location, engagement, description, ...row }: Row): Ad => ({
   id, track, title, company, location, engagement, description,
-  pay: payCents !== null && payCurrency && payPeriod ? { amount: payCents / 100, currency: payCurrency, period: payPeriod } : null,
+  pay: payOf(row),
 });

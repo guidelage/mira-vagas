@@ -7,7 +7,8 @@ import { spentToday } from "../ai/connections.ts";
 import type { Db } from "../db/client.ts";
 import { memoryDb } from "../db/testing.ts";
 import { loadAgentUsage } from "../evals/agents.ts";
-import { loadCalls, loadUsage } from "../evals/usage.ts";
+import { loadHistory } from "../evals/history.ts";
+import { loadUsage } from "../evals/usage.ts";
 import { handleApi, handleMcp } from "./handle.ts";
 import { createAgentKey, listAgentKeys, removeAgentKey } from "./keys.ts";
 import { OPERATIONS } from "./operations.ts";
@@ -125,6 +126,13 @@ test("trabalho: guarda vaga pelas travas da coleta, move na Esteira e começa o 
   assert.equal((await call("POST", `/opportunities/${added.id}/stage`, { body: { stage: "triaged", id: "outro" } })).status, 200);
   assert.equal((await db.opportunity.findUniqueOrThrow({ where: { id: added.id } })).stage, "triaged");
 
+  for (const archived of [true, false]) {
+    assert.equal((await call("POST", `/opportunities/${added.id}/archive`, { body: { archived } })).status, 200);
+    const saved = await db.opportunity.findUniqueOrThrow({ where: { id: added.id } });
+    assert.deepEqual([saved.archivedAt !== null, saved.stage], [archived, "triaged"]);
+  }
+  assert.equal((await call("POST", "/opportunities/nenhuma/archive", { body: { archived: true } })).status, 404);
+
   const queued = jobs.length;
   assert.equal((await call("POST", "/radar", { body: { profile: AUDIT } })).status, 200);
   assert.deepEqual([(await call("POST", "/radar", { body: { profile: AUDIT } })).body.error, jobs.length - queued], ["already_running", 1]);
@@ -135,14 +143,14 @@ test("trabalho: guarda vaga pelas travas da coleta, move na Esteira e começa o 
 });
 
 test("custo de agente: tem conta própria, com o preço do catálogo se ele não souber", async () => {
-  const own = [await spentToday(db), (await loadUsage(db, new Date(0))).length, (await loadCalls(db, 9)).total];
+  const own = [await spentToday(db), (await loadUsage(db, new Date(0))).length, (await loadHistory(db)).total];
   const report = async (body: object, key = worker) => (await call("POST", "/costs", { key, body })).body as unknown as { cost_usd: number; cost_from: string };
   assert.deepEqual([(await report({ model: "claude-opus-5-6", provider: "anthropic", tokens_in: 1_000_000, tokens_out: 100_000, note: "Triagem" })).cost_usd], [6]);
   assert.equal((await report({ model: "modelo-da-casa", tokens_in: 10, tokens_out: 5 }, reader)).cost_from, "unknown");
   assert.equal((await report({ model: "claude-opus-5-6", tokens_in: 10, tokens_out: 5, cost_usd: 0.5 })).cost_from, "agent");
   assert.equal((await call("POST", "/costs", { body: { model: "x", tokens_in: -1, tokens_out: 1.5 } })).status, 400);
   assert.deepEqual((await loadAgentUsage(db, new Date(0))).map(({ agent, model, reports, costMicroUsd }) => [agent, model, reports, costMicroUsd]), [["Claude Code", "claude-opus-5-6", 2, 6_500_000], ["Painel", "modelo-da-casa", 1, 0]]);
-  assert.deepEqual([await spentToday(db), (await loadUsage(db, new Date(0))).length, (await loadCalls(db, 9)).total], own, "não entra no teto nem na conta do MiraVagas");
+  assert.deepEqual([await spentToday(db), (await loadUsage(db, new Date(0))).length, (await loadHistory(db)).total], own, "não entra no teto nem na conta do MiraVagas");
 });
 
 test("MCP: aperto de mão, aviso sem resposta, ferramenta e falha que o agente consegue ler", async () => {

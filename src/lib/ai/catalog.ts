@@ -1,9 +1,9 @@
 /*
  * Provedores, modelos e preços. Conferido em 26/12/2026 nas páginas de preço de
- * cada um (Groq em 27/12/2026). Preço muda: ao atualizar, mude aqui e a data acima.
+ * cada um (Groq em 27/12/2026, NVIDIA em 28/12/2026). Preço muda: ao atualizar, mude aqui e a data acima.
  */
 
-export const PROVIDERS = ["anthropic", "openai", "gemini", "groq", "openrouter", "custom"] as const;
+export const PROVIDERS = ["anthropic", "openai", "gemini", "groq", "nvidia", "openrouter", "custom"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export const TASKS = ["extraction", "triage", "material"] as const;
@@ -28,6 +28,8 @@ interface ProviderInfo {
   /** Onde criar a chave. */
   keysUrl: string;
   models: readonly Model[];
+  /** Oferece muito mais modelos do que cabe aqui: a pessoa pode escrever o nome de outro. */
+  open?: true;
   /** O que o MiraVagas usa se a pessoa não escolher: capricho para ler currículo, custo baixo para dar nota. */
   suggested: Record<Task, string>;
 }
@@ -79,6 +81,22 @@ export const CATALOG: Record<Provider, ProviderInfo> = {
       { id: "openai/gpt-oss-20b", name: "GPT-OSS 20B", input: 0.17, output: 0.36 },
     ],
     suggested: { extraction: "openai/gpt-oss-120b", triage: "openai/gpt-oss-120b", material: "openai/gpt-oss-120b" },
+  },
+  // O acesso é de avaliação, com créditos, e a NVIDIA não publica preço por token: por isso zero.
+  nvidia: {
+    name: "NVIDIA",
+    article: "a",
+    family: "modelos abertos, com créditos grátis",
+    keysUrl: "https://build.nvidia.com/settings/api-keys",
+    models: [
+      { id: "nvidia/nemotron-3-ultra-550b-a55b", name: "Nemotron 3 Ultra", input: 0, output: 0 },
+      { id: "moonshotai/kimi-k3.1-pro", name: "Kimi K3.1 Pro", input: 0, output: 0 },
+      { id: "z-ai/glm-5.3-flash", name: "GLM 5.3 Flash", input: 0, output: 0 },
+      { id: "nvidia/nemotron-3.5-lightning-30b-a3b", name: "Nemotron 3.5 Lightning", input: 0, output: 0 },
+      { id: "qwen/qwen4-35b-a3b", name: "Qwen4 35B", input: 0, output: 0 },
+    ],
+    open: true,
+    suggested: { extraction: "nvidia/nemotron-3-ultra-550b-a55b", triage: "qwen/qwen4-35b-a3b", material: "nvidia/nemotron-3-ultra-550b-a55b" },
   },
   openrouter: {
     name: "OpenRouter",
@@ -140,6 +158,7 @@ const PREFIXES: [RegExp, Provider][] = [
   [/^sk-/, "openai"],
   [/^(AIza|AQ\.)/, "gemini"],
   [/^gsk_/, "groq"],
+  [/^nvapi-/, "nvidia"],
 ];
 
 export const detectProvider = (key: string): Provider | null => PREFIXES.find(([prefix]) => prefix.test(key))?.[1] ?? null;

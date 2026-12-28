@@ -6,7 +6,7 @@ import { deleteSettings, getSetting, readSecret, saveSecret, setSetting } from "
 import { CATALOG, detectProvider, ofProvider, PROVIDERS, TASKS, type Model, type Provider, type Task } from "./catalog.ts";
 import { AiError } from "./errors.ts";
 import { quotaReturns, warmUp } from "./pace.ts";
-import { checkKey, type Fetch } from "./providers.ts";
+import { checkKey, listModels, type Fetch } from "./providers.ts";
 
 /** Como estava a chave na última vez que alguém a usou. */
 export const HEALTH = ["ok", "unconfirmed", "refused", "no_credit", "unreadable"] as const;
@@ -90,7 +90,8 @@ async function saveState(db: Db, provider: Provider, last4: string, health: Heal
   const before = await loadState(db, provider);
   const current = endpoint ?? before?.endpoint;
   // Outra chave pode ser de um plano pago: a marca de gratuita é da chave, e não do provedor.
-  const free = before?.free && before.last4 === last4;
+  // Na NVIDIA o acesso comum é por créditos grátis, então a chave nova já entra marcada.
+  const free = before?.last4 === last4 ? before.free : provider === "nvidia" || undefined;
   const state: Connection = { last4, health, checkedAt: new Date().toISOString(), ...(current && { endpoint: current }), ...(free && { free }) };
   await setSetting(db, stateOf(provider), JSON.stringify(state));
 }
@@ -111,14 +112,40 @@ const choiceOf = (provider: Provider, model: Model, keys: Connections["keys"]): 
   return { provider, model, ...(endpoint && { url: endpoint.url }), ...(free && { free }) };
 };
 
+/** O nome como a API da NVIDIA usa: "nvidia/nemotron-3-ultra-550b-a55b". */
+const MODEL_ID = /^[\w./:@+-]{1,120}$/;
+
 /** "anthropic:claude-opus-5-6" */
 export const codeOf = ({ provider, model }: Choice) => `${provider}:${model.id}`;
 
 export function parseChoice(value: string | null, keys: Connections["keys"]): Choice | null {
   const [, name, id] = /^([a-z]+):(.+)$/.exec(value ?? "") ?? [];
   const provider = PROVIDERS.find((candidate) => candidate === name);
-  const model = provider && keys[provider] && modelsOf(provider, keys[provider]).find((candidate) => candidate.id === id);
-  return provider && model ? choiceOf(provider, model, keys) : null;
+  if (!provider || !keys[provider]) return null;
+  const model = modelsOf(provider, keys[provider]).find((candidate) => candidate.id === id) ?? typed(provider, id);
+  return model ? choiceOf(provider, model, keys) : null;
+}
+
+/** Um modelo que a pessoa escreveu. Só em provedor aberto, que não cobra por token. */
+const typed = (provider: Provider, id = ""): Model | undefined => (CATALOG[provider].open && MODEL_ID.test(id) ? { id, name: id, input: 0, output: 0 } : undefined);
+
+/** Põe no fim da ordem um modelo da NVIDIA que não está no catálogo. O nome é conferido na lista dela. */
+export async function addTypedModel(db: Db, task: string, input: unknown, deps: Deps = {}): Promise<void> {
+  const known = TASKS.find((candidate) => candidate === task);
+  if (!known) throw new TypeError("Tarefa desconhecida.");
+  const { model } = (input ?? {}) as Record<string, unknown>;
+  const id = typeof model === "string" ? model.trim() : "";
+  if (!MODEL_ID.test(id)) throw new InvalidInput({ model: id ? "Escreva o nome como aparece no site da NVIDIA, sem espaços." : "Escreva o nome do modelo." });
+  const chain = await loadChain(db, known);
+  if (chain.some((choice) => choice.provider === "nvidia" && choice.model.id === id)) throw new InvalidInput({ model: "Este modelo já está na ordem." });
+  if (chain.length >= MAX_CHAIN) throw new InvalidInput({ model: `A ordem vai até ${MAX_CHAIN}. Tire um antes.` });
+  try {
+    if (!(await listModels("nvidia", deps.fetch ?? fetch)).includes(id)) throw new InvalidInput({ model: "A NVIDIA não oferece um modelo com este nome agora. Confira em build.nvidia.com/models." });
+  } catch (error) {
+    if (error instanceof AiError) throw new InvalidInput({ model: `Não deu para conferir o nome. ${error.message}` });
+    throw error;
+  }
+  await saveChain(db, known, [...chain.map(codeOf), `nvidia:${id}`]);
 }
 
 /**
@@ -185,7 +212,7 @@ export async function connectEndpoint(db: Db, input: unknown, deps: Deps = {}): 
   const url = parseEndpointUrl(text("url"));
   if (url instanceof TypeError) errors.url = url.message;
   const id = text("model");
-  if (!/^[\w./:@+-]{1,120}$/.test(id)) errors.model = id ? "Escreva o nome do modelo como o servidor o chama, sem espaços." : "Escreva o nome do modelo.";
+  if (!MODEL_ID.test(id)) errors.model = id ? "Escreva o nome do modelo como o servidor o chama, sem espaços." : "Escreva o nome do modelo.";
   const [price, output] = (["input", "output"] as const).map((name) => {
     const value = text(name).replace(",", ".");
     if (/^(\d{1,4}(\.\d{1,4})?)?$/.test(value)) return Number(value);

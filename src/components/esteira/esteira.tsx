@@ -1,24 +1,30 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { Adjustable } from "@/lib/adjust/changes";
 import { moveOpportunityAction } from "@/app/(app)/actions";
 import { age, longDate, payRate } from "@/lib/format";
-import { IN_PROGRESS, isStalled, nextStage, railOf, STAGES, totals, type BoardItem, type BoardStage } from "@/lib/opportunities/stages";
+import { ANY_DATE, inPeriod, limits } from "@/lib/opportunities/period";
+import { IN_PROGRESS, isStalled, nextStage, railOf, STAGES, type BoardItem, type BoardStage } from "@/lib/opportunities/stages";
+import type { Archived } from "@/lib/opportunities/archive";
 import type { ProfileSummary } from "@/lib/profiles/types";
 import type { Radar } from "@/lib/radar";
 import { filtrar, MenuDeFiltros } from "../affect/filtros";
+import { Arquivadas, useArquivo } from "../arquivo";
 import { botao } from "../botao";
+import { DatasDoPeriodo, EscolherPeriodo } from "../escolha";
 import { DarNota } from "../vagas/avisos";
 import { FolhaOportunidade } from "../vagas/folha";
 import { useVereditos } from "../vagas/vereditos";
 import { GerarMaterial } from "../material/gerar";
 import { Moldura } from "../moldura";
+import { AjustarComIA } from "../perfis/ajustar";
 import { useRadar } from "../radar";
 import { Cartao } from "./cartao";
 import { Gaveta } from "./gaveta";
 import type { AlcaDaJanela } from "../janela";
 import { Desfazer, EscolherEtapa, useMover } from "./mover";
-import { ETAPAS, MOEDAS } from "./rotulos";
+import { ETAPAS, MOEDAS, resumoDosValores } from "./rotulos";
 import { Trilho } from "./trilho";
 
 type Filtro = "vagas" | "freelas" | "parada" | "semMaterial" | "semValor" | "BRL" | "USD" | "EUR";
@@ -28,13 +34,13 @@ const TRILHA = [
 ] as const;
 const SITUACAO = [
   { valor: "parada", rotulo: "Paradas", grupo: "parada" },
-  { valor: "semMaterial", rotulo: "Sem material", grupo: "semMaterial" },
-  { valor: "semValor", rotulo: "Sem valor", grupo: "semValor" },
+  { valor: "semMaterial", rotulo: "Sem currículo ou proposta", grupo: "semMaterial" },
+  { valor: "semValor", rotulo: "Sem valor informado", grupo: "semValor" },
 ] as const;
 
 const TODAS = STAGES.map((valor) => ({ valor, nome: ETAPAS[valor].nome }));
 
-/** Daqui até o envio, a decisão é o material. Depois, é a resposta do outro lado. */
+/** Daqui até o envio, a decisão é o currículo ou a proposta. Depois, é a resposta do outro lado. */
 const etapaDeMaterial = (etapa: BoardStage) => etapa === "found" || etapa === "triaged" || etapa === "material_ready";
 
 /** No celular começa por onde a vez é da pessoa. */
@@ -43,20 +49,28 @@ const primeiraEtapa = (itens: readonly BoardItem[]) =>
 
 export function Esteira({
   itens: salvos,
+  arquivadas,
   agora,
   perfil,
+  aprende,
   radar,
   temIA,
 }: {
   itens: BoardItem[];
+  arquivadas: readonly Archived[];
   agora: string;
   perfil: ProfileSummary;
+  aprende: Adjustable;
   radar: Radar;
   temIA: boolean;
 }) {
   const trabalho = useRadar(perfil.id, radar);
-  const { itens, levar: mudar, naoMovida, movida, aoDesfazer, botaoDesfazer } = useMover<BoardItem, BoardStage>(salvos, moveOpportunityAction);
+  const { fora, arquivar, restaurar, avisos, recado } = useArquivo();
+  const [ajustando, setAjustando] = useState(false);
+  const { itens: todos, levar: mudar, naoMovida, movida, aoDesfazer, botaoDesfazer } = useMover<BoardItem, BoardStage>(salvos, moveOpportunityAction);
+  const itens = todos.filter(({ id }) => !fora.has(id));
   const [filtros, setFiltros] = useState<Filtro[]>([]);
+  const [periodo, setPeriodo] = useState(ANY_DATE);
   const [noCelular, setNoCelular] = useState<BoardStage>(() => primeiraEtapa(salvos));
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [abertaId, setAbertaId] = useState<string | null>(null);
@@ -76,15 +90,24 @@ export function Esteira({
   // Só entra no menu o que separa alguma coisa: um perfil só de vagas não filtra por trilha, nem quem vê uma moeda só filtra por moeda.
   const moedas = MOEDAS.filter(({ valor }) => itens.some(casa[valor]));
   const opcoes = [...(perfil.focus === "both" ? TRILHA : []), ...SITUACAO, ...(moedas.length > 1 ? moedas : [])].map((opcao) => ({ ...opcao, total: itens.filter(casa[opcao.valor]).length }));
-  const visiveis = filtrar(itens, opcoes, filtros, casa);
+  const visiveis = filtrar(itens, opcoes, filtros, casa).filter(({ publishedAt }) => inPeriod(periodo, publishedAt, agora));
+  const soFreelas = perfil.focus === "gig" || (filtros.includes("freelas") && !filtros.includes("vagas"));
   const aberta = itens.find(({ id }) => id === abertaId);
   const pego = itens.find(({ id }) => id === arrastando);
 
-  function levar(item: BoardItem, etapa: BoardStage) {
-    // A ficha sai deslizando, e só então some.
+  /** A ficha sai deslizando, e só então some. */
+  function fecharFicha() {
     if (gaveta.current) gaveta.current.fechar();
     else setAbertaId(null);
+  }
+  function levar(item: BoardItem, etapa: BoardStage) {
+    fecharFicha();
     mudar(item, etapa);
+  }
+  function guardar(item: BoardItem) {
+    // O cartão some já, e a ficha com ele: sem isto ela reabriria ao restaurar.
+    setAbertaId(null);
+    arquivar(item);
   }
 
   const andamento = itens.filter(({ stage }) => IN_PROGRESS.includes(stage));
@@ -111,7 +134,16 @@ export function Esteira({
             "Nada em andamento ainda"
           )
         }
-        controles={itens.length > 0 && <MenuDeFiltros filtros={opcoes} ligados={filtros} aoMudar={setFiltros} />}
+        controles={
+          itens.length + arquivadas.length > 0 && (
+            <>
+              <Arquivadas itens={arquivadas} agora={agora} aoRestaurar={restaurar} recado={recado} className="px-2! text-meta" />
+              <DatasDoPeriodo periodo={periodo} aoMudar={setPeriodo} className="max-mesa:order-last max-mesa:w-full" />
+              <EscolherPeriodo periodo={periodo} aoMudar={setPeriodo} />
+              <MenuDeFiltros filtros={opcoes} ligados={filtros} aoMudar={setFiltros} />
+            </>
+          )
+        }
       />
 
       <EscolherEtapa
@@ -129,12 +161,12 @@ export function Esteira({
             return (
               <Trilho
                 // Trocar o filtro recomeça a lista do topo.
-                key={`${etapa}-${filtros.join()}`}
+                key={`${etapa}-${filtros.join()}-${Object.values(periodo).join()}`}
                 etapa={etapa}
                 {...ETAPAS[etapa]}
                 itens={doTrilho}
-                totais={totals(doTrilho)}
-                filtrado={filtros.length > 0}
+                valores={resumoDosValores(doTrilho, perfil.cutoff, soFreelas)}
+                filtrado={filtros.length > 0 || limits(periodo)}
                 noCelular={etapa === noCelular}
                 recebe={pego !== undefined && pego.stage !== etapa}
                 aoSoltar={() => pego && levar(pego, etapa)}
@@ -155,6 +187,7 @@ export function Esteira({
                     arrastado={item.id === arrastando}
                     naoMovido={item.id === naoMovida}
                     aoAbrir={() => setAbertaId(item.id)}
+                    aoArquivar={() => guardar(item)}
                     aoMover={(destino) => levar(item, destino)}
                     aoArrastar={(pegou) => setArrastando(pegou ? item.id : null)}
                   />
@@ -170,11 +203,14 @@ export function Esteira({
         texto={movida && `${movida.item.title} ${movida.desfeita ? "voltou" : "foi"} para ${ETAPAS[movida.para].nome}`}
         desfeita={movida?.desfeita ?? false}
         aoDesfazer={aoDesfazer}
+        outros={avisos}
       />
 
       {aberta && (
         <Gaveta ref={gaveta} aoFechar={() => setAbertaId(null)}>
           <FolhaOportunidade
+            key={aberta.id}
+            aprende={{ ...aprende, id: perfil.id }}
             gaveta
             aberta
             aoVoltar={() => setAbertaId(null)}
@@ -189,7 +225,7 @@ export function Esteira({
                 <button
                   type="button"
                   onClick={() => levar(aberta, seguinte)}
-                  className={botao("acao", "max-mesa:h-12 max-mesa:flex-1")}
+                  className={botao("acao", "max-mesa:h-12 max-mesa:flex-1 max-mesa:px-3!")}
                 >
                   Mover para {ETAPAS[seguinte].nome}
                 </button>
@@ -197,10 +233,13 @@ export function Esteira({
                 <span className="text-tinta-2">Fechada</span>
               )
             }
+            aoArquivar={() => guardar(aberta)}
+            aoPedirAjuste={() => setAjustando(true)}
             {...retorno(aberta)}
           />
         </Gaveta>
       )}
+      {ajustando && <AjustarComIA perfilId={perfil.id} perfil={aprende} temIA={temIA} aoFechar={() => setAjustando(false)} />}
     </div>
   );
 }

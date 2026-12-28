@@ -19,6 +19,7 @@ const KEYS: Record<Provider, string> = {
   gemini: "AIzaTeste00000000000000000-E5f6",
   openrouter: "sk-or-teste-00000000000000-G7h8",
   groq: "gsk_teste00000000000000000-I9j0",
+  nvidia: "nvapi-teste-000000000000000-K1l2",
   custom: "qualquer-coisa",
 };
 const cipherKey = randomBytes(32);

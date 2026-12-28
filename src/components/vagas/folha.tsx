@@ -1,23 +1,17 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, ThumbsDown, ThumbsUp, TriangleAlert, X } from "lucide-react";
+import { Archive, ArrowLeft, ExternalLink, ThumbsDown, ThumbsUp, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode, Ref } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { age, clock, cost, dayAndMonth, integer, money } from "@/lib/format";
 import { materialHref } from "@/lib/materials/types";
+import type { LearningProfile } from "@/lib/profiles/learned";
 import type { FeedbackReason, Opportunity, PayPeriod, PendingReview, Verdict } from "@/lib/opportunities/types";
 import { botao } from "../botao";
 import { useFecharJanela } from "../janela";
+import { MOTIVOS } from "../perfis/rotulos";
+import { Aprender } from "./aprender";
 import { Prova } from "./prova";
-
-/** O banco guarda o código; o texto pode mudar sem quebrar os Evals. */
-const MOTIVOS: Record<FeedbackReason, string> = {
-  out_of_area: "Fora da minha área",
-  low_pay: "Valor baixo",
-  location: "Local não serve",
-  seniority: "Senioridade errada",
-  scam: "Parece golpe",
-};
 
 const VALOR: Record<PayPeriod, string> = {
   hour: "Valor por hora",
@@ -104,6 +98,9 @@ export function FolhaOportunidade({
   veredito,
   votoPerdido,
   aoJulgar,
+  aprende,
+  aoArquivar,
+  aoPedirAjuste,
   agora,
   acao,
   etapa,
@@ -116,11 +113,19 @@ export function FolhaOportunidade({
   /** O botão que avalia só este, enquanto ele não tem nota. */
   darNota?: ReactNode;
   item: Opportunity;
+  /** O perfil, com as regras que os votos já criaram. */
+  aprende: LearningProfile & { id: string };
+  /** Guardar sem votar. */
+  aoArquivar: () => void;
+  /** Abre o Ajustar com IA. O painel é da tela, e não daqui: o ajuste pode tirar este anúncio da lista. */
+  aoPedirAjuste: () => void;
   veredito: Verdict | null;
   votoPerdido: boolean;
   aoJulgar: (veredito: Verdict | null) => void;
 }) {
   const vaga = item.track === "job";
+  const [julgouAgora, setJulgouAgora] = useState(false);
+  const motivo = veredito?.vote === "down" ? veredito.reason : null;
   const pedeMotivo = veredito?.vote === "down" && veredito.reason === null;
 
   const voto = (vote: "up" | "down", rotulo: string, Icone: typeof ThumbsUp) => {
@@ -134,7 +139,7 @@ export function FolhaOportunidade({
         onClick={() => aoJulgar(marcado ? null : vote === "up" ? { vote } : { vote, reason: null })}
         className={botao(
           "linha",
-          "w-10 px-0! aria-pressed:border-acao aria-pressed:bg-acao-suave aria-pressed:text-acao max-mesa:h-12 max-mesa:w-12",
+          "w-10 px-0! aria-pressed:border-acao aria-pressed:bg-acao-suave aria-pressed:text-acao max-mesa:h-12 max-mesa:w-11",
         )}
       >
         <Icone size={16} />
@@ -157,7 +162,10 @@ export function FolhaOportunidade({
                   <button
                     key={reason}
                     type="button"
-                    onClick={() => aoJulgar({ vote: "down", reason })}
+                    onClick={() => {
+                      setJulgouAgora(true);
+                      aoJulgar({ vote: "down", reason });
+                    }}
                     className={botao("linha", "font-normal!")}
                   >
                     {MOTIVOS[reason]}
@@ -167,9 +175,14 @@ export function FolhaOportunidade({
             </fieldset>
           )}
           <p role="status" className="text-meta text-tinta-2 not-empty:pt-2 not-empty:pb-4 mesa:not-empty:pt-0">
-            {votoPerdido && <span className="text-erro">Seu retorno não foi salvo. Tente de novo. </span>}
-            {veredito?.vote === "down" && veredito.reason && `Anotado: ${MOTIVOS[veredito.reason].toLowerCase()}.`}
+            {votoPerdido && <span className="text-erro">Seu retorno não foi salvo. Tente de novo.</span>}
           </p>
+          <Aprender key={motivo ?? "sem"} item={item} motivo={motivo} perfil={aprende} agoraMesmo={julgouAgora} />
+          {veredito?.vote === "down" && (
+            <button type="button" onClick={aoPedirAjuste} className={botao("fantasma", "-mt-4 mb-2 -ml-3 text-meta text-acao!")}>
+              Pedir à IA para ajustar o filtro
+            </button>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {acao}
             {item.url && (
@@ -178,12 +191,21 @@ export function FolhaOportunidade({
                 target="_blank"
                 rel="noreferrer"
                 title={vaga ? "Abrir vaga" : "Abrir freela"}
-                className={botao("linha", `max-mesa:h-12 ${estrutura.gaveta ? "w-10 px-0! max-mesa:w-12" : "max-larga:w-11 max-larga:px-0! max-mesa:w-12"}`)}
+                className={botao("linha", `max-mesa:h-12 ${estrutura.gaveta ? "w-10 px-0! max-mesa:w-11" : "max-larga:w-11 max-larga:px-0! max-mesa:w-11"}`)}
               >
                 <ExternalLink size={16} />
                 <span className={estrutura.gaveta ? "sr-only" : "max-larga:sr-only"}>{vaga ? "Abrir vaga" : "Abrir freela"}</span>
               </a>
             )}
+            <button
+              type="button"
+              title="Arquivar"
+              onClick={aoArquivar}
+              className={botao("linha", `max-mesa:h-12 ${estrutura.gaveta ? "w-10 px-0! max-mesa:w-11" : "max-larga:w-11 max-larga:px-0! max-mesa:w-11"}`)}
+            >
+              <Archive size={16} />
+              <span className={estrutura.gaveta ? "sr-only" : "max-larga:sr-only"}>Arquivar</span>
+            </button>
             <span className="flex gap-2 mesa:ml-auto">
               {voto("up", "Boa recomendação", ThumbsUp)}
               {voto("down", "Má recomendação", ThumbsDown)}
@@ -229,7 +251,9 @@ export function FolhaOportunidade({
       <p className="mt-6 text-meta text-tinta-3">
         {item.triage
           ? `Triada às ${clock(item.triage.at)} por ${item.triage.model}${item.triage.fallback ? ", como reserva" : ""}. ${integer(item.triage.tokens)} tokens, ${cost(item.triage.costUSD)}.`
-          : "A triagem ainda não rodou para este anúncio."}
+          : item.score === null
+            ? "A triagem ainda não rodou para este anúncio."
+            : "O registro desta triagem saiu do histórico de chamadas. A nota continua valendo."}
       </p>
     </Estrutura>
   );

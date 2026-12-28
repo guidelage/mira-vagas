@@ -1,10 +1,11 @@
 import type { LlmTask, RunStatus } from "../../generated/prisma/enums.ts";
+import type { TriageLog } from "../../generated/prisma/client.ts";
 import { CATALOG, findModel, PROVIDERS, type Provider } from "../ai/catalog.ts";
 import type { Failure } from "../ai/errors.ts";
 import type { Db } from "../db/client.ts";
 
 /** Exemplo tem provedor próprio, e agente externo tem conta à parte. */
-const REAL = { provider: { in: [...PROVIDERS] }, task: { not: "agent" as const } };
+export const REAL = { provider: { in: [...PROVIDERS] }, task: { not: "agent" as const } };
 
 export interface UsageLine {
   provider: string;
@@ -68,22 +69,15 @@ export interface Call {
   covering: { model: string; reason: Failure | null } | null;
 }
 
-/** As últimas chamadas, uma por uma, e quantas existem ao todo. */
-export async function loadCalls(db: Db, take: number): Promise<{ calls: Call[]; total: number }> {
-  const [rows, total] = await Promise.all([
-    db.triageLog.findMany({ where: REAL, orderBy: { createdAt: "desc" }, take, include: { profile: { select: { name: true } } } }),
-    db.triageLog.count({ where: REAL }),
-  ]);
-  const calls = rows.map((row) => ({
-    id: row.id, at: row.createdAt.toISOString(), ...named(row), task: row.task, profile: row.profile?.name ?? null, status: row.status,
-    tokensIn: row.tokensIn, tokensOut: row.tokensOut, costMicroUsd: row.costMicroUsd, latencyMs: row.latencyMs, error: row.error, retries: row.retries,
-    covering: row.fallbackFrom === null ? null : { model: modelName(row.fallbackFrom), reason: row.fallbackReason as Failure | null },
-  }));
-  return { calls, total };
-}
+/** A linha do registro como a tela lê. */
+export const toCall = (row: TriageLog & { profile: { name: string } | null }): Call => ({
+  id: row.id, at: row.createdAt.toISOString(), ...named(row), task: row.task, profile: row.profile?.name ?? null, status: row.status,
+  tokensIn: row.tokensIn, tokensOut: row.tokensOut, costMicroUsd: row.costMicroUsd, latencyMs: row.latencyMs, error: row.error, retries: row.retries,
+  covering: row.fallbackFrom === null ? null : { model: modelName(row.fallbackFrom), reason: row.fallbackReason as Failure | null },
+});
 
 /** "gemini:gemini-helium" */
-function modelName(code: string): string {
+export function modelName(code: string): string {
   const [provider = "", ...id] = code.split(":");
   return findModel(provider as Provider, id.join(":"))?.name ?? id.join(":");
 }

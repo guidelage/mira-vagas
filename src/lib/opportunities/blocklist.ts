@@ -1,3 +1,4 @@
+import { SOURCES } from "../../../services/collectors/sources.ts";
 import type { Db } from "../db/client.ts";
 import { InvalidInput, splitList } from "../profiles/input.ts";
 import { getSetting, setSetting } from "../settings.ts";
@@ -26,6 +27,22 @@ export async function saveBlocklist(db: Db, input: unknown): Promise<void> {
   if (long) throw new InvalidInput({ blocklist: `Cada item vai até ${MAX_LENGTH} caracteres. Encurte "${long.slice(0, 24)}…".` });
   if (items.length > MAX_ITEMS) throw new InvalidInput({ blocklist: `Use até ${MAX_ITEMS} itens. Agora são ${items.length}.` });
   await setSetting(db, KEY, JSON.stringify(items));
+}
+
+/** Põe um nome ou site na lista e devolve como ele ficou guardado. O site da própria fonte não entra: levaria junto todas as vagas dela. */
+export async function blockCompany(db: Db, name: string): Promise<string> {
+  const clean = name.replace(/[,;]/g, " ").replace(/\s+/g, " ").trim();
+  const value = toDomain(clean) ?? clean;
+  if (SOURCES.some(({ home }) => `.${toDomain(home)}`.endsWith(`.${value.toLowerCase()}`))) throw new InvalidInput({ company: `${value} é o site da fonte, e não da empresa. Bloquear esconderia todas as vagas dela.` });
+  const items = await loadBlocklist(db);
+  if (items.some((item) => companyKey(item) === companyKey(value))) throw new InvalidInput({ company: `${value} já está na lista negra.` });
+  await saveBlocklist(db, { blocklist: [...items, value].join("\n") });
+  return value;
+}
+
+export async function unblockCompany(db: Db, value: string): Promise<void> {
+  const items = (await loadBlocklist(db)).filter((item) => companyKey(item) !== companyKey(value));
+  await saveBlocklist(db, { blocklist: items.join("\n") });
 }
 
 /** "https://www.acme.com.br/vagas" e "acme.com.br" viram "acme.com.br". Nome de empresa devolve `null`. */

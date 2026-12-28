@@ -1,4 +1,4 @@
-import { normalize } from "./opportunities/dedupe.ts";
+import { normalize } from "./opportunities/normalize.ts";
 
 export const STATES: Record<string, string> = {
   AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal", ES: "Espírito Santo",
@@ -48,6 +48,16 @@ export function isNear(wanted: string, place: string): boolean {
   if (states[0] && states[1]) return states[0] === states[1];
   const cities = new Set(segments(wanted).map(normalize));
   return segments(place).some((part) => cities.has(normalize(part)));
+}
+
+/** O anúncio fica no lugar citado? "RJ" vale o estado; "Niterói", a cidade ou o bairro com esse nome. */
+export function isIn(wanted: string, place: string): boolean {
+  const [name] = segments(wanted);
+  if (!name) return false;
+  if (name.toUpperCase() in STATES) return stateOf(place) === name.toUpperCase();
+  const states = [segments(wanted).length > 1 ? stateOf(wanted) : null, stateOf(place)];
+  if (states[0] && states[1] && states[0] !== states[1]) return false;
+  return segments(place).some((part) => normalize(part) === normalize(name));
 }
 
 const FOREIGN = /\b(portugal|espanha|spain|alemanha|germany|franca|france|italia|italy|irlanda|ireland|reino unido|united kingdom|uk|estados unidos|united states|usa|eua|canada|australia|japao|japan|argentina|chile|uruguai|uruguay|holanda|netherlands)\b/;

@@ -1,6 +1,10 @@
 import type { Currency, FactCategory, Focus, Track } from "../../generated/prisma/enums.ts";
+import type { LearnedRule } from "./learned.ts";
 
 export type { Currency, FactCategory, Focus };
+
+/** Idades máximas que a tela oferece, em dias. Sem limite é `null`. */
+export const MAX_AGES = [7, 14, 30] as const;
 
 export const FOCUSES = ["job", "gig", "both"] as const satisfies readonly Focus[];
 /** O que entra nas telas e na coleta. */
@@ -58,6 +62,10 @@ export interface ProfileRecord extends ProfileSummary {
   /** Mínimos aceitos: por mês e por hora. */
   salary: Amount | null;
   hourlyRate: Amount | null;
+  /** Anúncio publicado há mais dias que isto não entra. `null` = sem limite. */
+  maxAgeDays: number | null;
+  /** O que os 👎 ensinaram e ainda vale. */
+  learned: LearnedRule[];
   facts: Fact[];
   /** A última leitura do currículo pela IA: em andamento, ou por que não deu certo. */
   reading: { running: boolean; error: string | null };

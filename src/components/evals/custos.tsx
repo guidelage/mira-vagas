@@ -1,28 +1,12 @@
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import type { LlmTask } from "@/generated/prisma/enums";
-import type { Failure } from "@/lib/ai/errors";
 import type { AgentLine } from "@/lib/evals/agents";
-import type { Call, UsageLine } from "@/lib/evals/usage";
-import { cost, duration, integer, moment, money } from "@/lib/format";
-import { LINHA, NOME, NUMERO, Tabela, TEXTO } from "./tabela";
-
-const FUNCOES: Record<LlmTask, string> = { agent: "Agente de fora", outreach: "Abordagem a cliente", extraction: "Ler currículo", triage: "Dar nota a anúncio", material: "Escrever material" };
-/** Por que a primeira da ordem não atendeu. */
-const MOTIVOS: Partial<Record<Failure, string>> = {
-  rate: "limite por minuto",
-  quota: "cota do dia esgotada",
-  credit: "conta sem crédito",
-  key: "chave recusada",
-  permission: "conta sem acesso ao modelo",
-  model: "modelo fora do ar",
-  size: "pedido grande demais para o plano",
-  timeout: "demorou demais",
-  offline: "sem conexão",
-  provider: "provedor fora do ar",
-};
-const usd = (micro: number) => cost(micro / 1_000_000);
-const tempo = (ms: number | null) => (ms === null ? "sem medida" : duration(ms));
+import { TASK_NAMES } from "@/lib/evals/tasks";
+import type { UsageLine } from "@/lib/evals/usage";
+import { integer, money } from "@/lib/format";
+import { Historico, type HistoricoProps } from "./historico";
+import { SO_ESTREITO, SO_LARGO, tempo, usd } from "./rotulos";
+import { LINHA, NOME, NUMERO, Tabela } from "./tabela";
 
 /** Quanto do teto do dia já foi. A cor só muda quando muda o que a pessoa pode fazer. */
 function GastoDeHoje({ gasto, tetoCents }: { gasto: number; tetoCents: number }) {
@@ -65,10 +49,6 @@ function GastoDeHoje({ gasto, tetoCents }: { gasto: number; tetoCents: number })
   );
 }
 
-/** Em contêiner estreito ficam os três campos que importam, e o resto desce para baixo do nome. */
-const SO_LARGO = "@max-2xl:hidden";
-const SO_ESTREITO = "block font-normal text-tinta-2 @2xl:hidden";
-
 function Extrato({ linhas }: { linhas: readonly UsageLine[] }) {
   const soma = (campo: "calls" | "tokensIn" | "tokensOut" | "costMicroUsd") => linhas.reduce((total, linha) => total + linha[campo], 0);
   return (
@@ -90,7 +70,7 @@ function Extrato({ linhas }: { linhas: readonly UsageLine[] }) {
             <tr key={linha.provider + linha.model + linha.task} className={`${LINHA} align-top`}>
               <th scope="row" className={NOME}>
                 {linha.model}
-                <span className="block font-normal text-tinta-2">{FUNCOES[linha.task]}</span>
+                <span className="block font-normal text-tinta-2">{TASK_NAMES[linha.task]}</span>
                 <span className={SO_ESTREITO}>
                   {integer(linha.tokensIn + linha.tokensOut)} tokens, {tempo(linha.latencyMs)}
                 </span>
@@ -123,67 +103,6 @@ function Extrato({ linhas }: { linhas: readonly UsageLine[] }) {
         )}
       </Tabela>
     </div>
-  );
-}
-
-function Chamadas({ chamadas, total }: { chamadas: readonly Call[]; total: number }) {
-  return (
-    <section aria-labelledby="chamadas" className="@container rounded-folha bg-superficie p-4 shadow-contorno mesa:p-6">
-      <h2 id="chamadas" className="text-secao">
-        Chamada por chamada
-      </h2>
-      <p className="mt-1 mb-2 text-tinta-2">
-        {total > chamadas.length ? `As ${chamadas.length} mais recentes de ${integer(total)}.` : "Cada vez que o MiraVagas usou ou tentou usar uma IA."}
-      </p>
-      <Tabela
-        legenda="Chamadas de IA, da mais recente para a mais antiga"
-        colunas={[
-          { titulo: "Função" },
-          { titulo: "Modelo", classe: SO_LARGO, texto: true },
-          { titulo: "Entrada", classe: SO_LARGO },
-          { titulo: "Saída", classe: SO_LARGO },
-          { titulo: "Tempo", classe: SO_LARGO },
-          { titulo: "Custo" },
-        ]}
-      >
-        <tbody>
-          {chamadas.map((chamada) => (
-            <tr key={chamada.id} className={`${LINHA} align-top`}>
-              <th scope="row" className={NOME}>
-                {FUNCOES[chamada.task]}
-                <span className="block font-normal text-tinta-2">
-                  {chamada.task === "outreach" ? "De antes da separação" : (chamada.profile ?? "Perfil apagado")}, {moment(chamada.at)}
-                </span>
-                <span className={SO_ESTREITO}>
-                  {chamada.model}, {integer(chamada.tokensIn + chamada.tokensOut)} tokens, {tempo(chamada.latencyMs)}
-                </span>
-                {chamada.covering && (
-                  <span className="block font-normal text-alerta">
-                    Reserva no lugar de {chamada.covering.model}
-                    {chamada.covering.reason && MOTIVOS[chamada.covering.reason] && `: ${MOTIVOS[chamada.covering.reason]}`}
-                  </span>
-                )}
-                {chamada.retries > 0 && (
-                  <span className="block font-normal text-tinta-2">
-                    {chamada.retries === 1 ? "Esperou e tentou de novo 1 vez" : `Esperou e tentou de novo ${chamada.retries} vezes`}
-                  </span>
-                )}
-                {chamada.status === "failed" && <span className="block font-normal text-erro">Falhou. {chamada.error}</span>}
-                {chamada.status === "running" && <span className="block font-normal text-tinta-3">Sem resposta registrada</span>}
-              </th>
-              <td className={`${TEXTO} ${SO_LARGO}`}>
-                {chamada.model}
-                <span className="block text-tinta-2">{chamada.provider}</span>
-              </td>
-              <td className={`${NUMERO} ${SO_LARGO}`}>{integer(chamada.tokensIn)}</td>
-              <td className={`${NUMERO} ${SO_LARGO}`}>{integer(chamada.tokensOut)}</td>
-              <td className={`${NUMERO} ${SO_LARGO}`}>{tempo(chamada.latencyMs)}</td>
-              <td className={NUMERO}>{usd(chamada.costMicroUsd)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </Tabela>
-    </section>
   );
 }
 
@@ -233,15 +152,13 @@ export function Custos({
   gasto,
   tetoCents,
   linhas,
-  chamadas,
-  total,
+  historico,
   agentes,
 }: {
   gasto: number;
   tetoCents: number;
   linhas: readonly UsageLine[];
-  chamadas: readonly Call[];
-  total: number;
+  historico: HistoricoProps;
   agentes: readonly AgentLine[];
 }) {
   const cobertas = linhas.reduce((soma, { covered }) => soma + covered, 0);
@@ -261,13 +178,13 @@ export function Custos({
             <Extrato linhas={linhas} />
           ) : (
             <p className="text-tinta-2">
-              {total > 0 ? "Nenhuma chamada nos últimos 30 dias." : "Nenhuma chamada ainda. Cada uso de IA aparece aqui com modelo, tokens, tempo e custo."}
+              {historico.total > 0 ? "Nenhuma chamada nos últimos 30 dias." : "Nenhuma chamada ainda. Cada uso de IA aparece aqui com modelo, tokens, tempo e custo."}
             </p>
           )}
         </div>
       </section>
       {agentes.length > 0 && <DeFora linhas={agentes} />}
-      {total > 0 && <Chamadas chamadas={chamadas} total={total} />}
+      {historico.total > 0 && <Historico {...historico} />}
     </>
   );
 }

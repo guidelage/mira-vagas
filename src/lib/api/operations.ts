@@ -8,6 +8,7 @@ import { beginMaterial, canWrite, loadWorkspace } from "../materials/materials.t
 import { review, toText } from "../materials/lines.ts";
 import { byId } from "../materials/ground.ts";
 import { CHANNELS, KINDS } from "../materials/types.ts";
+import { archive, restore } from "../opportunities/archive.ts";
 import { loadBoard, moveTo } from "../opportunities/board.ts";
 import { normalize } from "../opportunities/dedupe.ts";
 import { STAGES, type BoardItem } from "../opportunities/stages.ts";
@@ -63,15 +64,16 @@ export const OPERATIONS: readonly Operation[] = [
   }),
   operation({
     name: "read_profile", method: "GET", path: "/profiles/{id}", level: "read", input: { id: { ...PROFILE, required: true } },
-    about: "O que o perfil procura e o Fact Bank. Só fato com verified true pode sustentar uma frase. Nome, contato e currículo não saem por aqui.",
+    about: "O que o perfil procura, o que ele aprendeu com os votos (learned) e o Fact Bank. Só fato com verified true pode sustentar uma frase. Nome, contato e currículo não saem por aqui.",
     async run({ db }, { id }) {
       const profile = await loadRecord(db, id);
       if (!profile) throw missing("Este perfil");
-      const { name, headline, focus, cutoff, skills, searchQueries, dealbreakers, regimes, workModes, location, salary, hourlyRate, facts } = profile;
+      const { name, headline, focus, cutoff, skills, searchQueries, dealbreakers, regimes, workModes, location, salary, hourlyRate, maxAgeDays, learned, facts } = profile;
       return {
         profile: {
           id, name, headline, focus, cutoff, skills, dealbreakers, regimes, location,
-          search_queries: searchQueries, work_modes: workModes, salary_min: salary, hourly_rate_min: hourlyRate,
+          search_queries: searchQueries, work_modes: workModes, salary_min: salary, hourly_rate_min: hourlyRate, max_age_days: maxAgeDays,
+          learned: learned.map((rule) => ({ ...rule, id: undefined, at: undefined, from: rule.from.title })),
           facts: facts.map(({ id: factId, category, claim, detail, metric, organization, start, end, verifiedAt }) => ({ id: factId, category, claim, detail, metric, organization, start, end, verified: verifiedAt !== null })),
         },
       };
@@ -107,7 +109,7 @@ export const OPERATIONS: readonly Operation[] = [
   }),
   operation({
     name: "add_opportunity", method: "POST", path: "/opportunities", level: "work",
-    about: "Guarda uma vaga ou freela achada fora das fontes do MiraVagas. Passa pelas mesmas travas da coleta: repetido, lista negra e empresa com processo em andamento ficam de fora.",
+    about: "Guarda uma vaga ou freela achada fora das fontes do MiraVagas. Passa pelas mesmas travas da coleta: repetido, lista negra, regra aprendida com os votos e empresa com processo em andamento ficam de fora.",
     input: {
       profile: PROFILE,
       track: { type: "string", about: "job é vaga, gig é freela.", options: ["job", "gig"], required: true },
@@ -131,7 +133,7 @@ export const OPERATIONS: readonly Operation[] = [
         place: location ?? null, workMode: workMode ?? null, regime: null, engagement: null, region: null, pay: null,
       };
       const [id] = await insertAds(db, { profileId, runId: null, source: agent.name, ads: [ad], now });
-      return id ? { added: true, id } : { added: false, reason: "Já existe, está na lista negra ou a empresa tem um processo em andamento." };
+      return id ? { added: true, id } : { added: false, reason: "Já existe, está na lista negra, cai em uma regra do perfil ou a empresa tem um processo em andamento." };
     },
   }),
   operation({
@@ -142,6 +144,16 @@ export const OPERATIONS: readonly Operation[] = [
       await find(db, id);
       await moveTo(db, id, stage);
       return { id, stage };
+    },
+  }),
+  operation({
+    name: "archive_opportunity", method: "POST", path: "/opportunities/{id}/archive", level: "work",
+    about: "Arquiva o que a pessoa não quer mais acompanhar: sai de Vagas, da Esteira e das listas, sem contar como voto. Com archived false, volta à etapa em que estava.",
+    input: { id: OPPORTUNITY, archived: { type: "boolean", about: "true arquiva, false restaura.", required: true } },
+    async run({ db }, { id, archived }) {
+      if (!(await db.opportunity.count({ where: { id } }))) throw missing("Esta oportunidade");
+      await (archived ? archive(db, id) : restore(db, id));
+      return { id, archived };
     },
   }),
   operation({

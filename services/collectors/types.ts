@@ -1,5 +1,6 @@
 import type { Currency, PayPeriod, Track } from "../../src/generated/prisma/enums.ts";
 import type { Regime, WorkMode } from "../../src/lib/profiles/types.ts";
+import type { Refusals } from "../../src/lib/profiles/learned.ts";
 import type { Http } from "./http.ts";
 import type { SourceId } from "./sources.ts";
 
@@ -13,6 +14,10 @@ export interface Search {
   regimes: Regime[];
   workModes: WorkMode[];
   location: string | null;
+  /** Em dias. `null` = sem limite. */
+  maxAgeDays: number | null;
+  /** Termos, níveis, lugares e pisos que a pessoa recusou. */
+  refusals: Refusals;
   /** Endereços já guardados, sem rastreio. Não são lidos de novo. */
   known: string[];
 }

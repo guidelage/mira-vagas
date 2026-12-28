@@ -79,6 +79,8 @@ enum LlmTask {
   extraction
   /// Currículo sob medida, proposta e dossiê.
   material
+  /// O pedido em palavras que vira mudança no foco de busca.
+  focus
   /// Gasto que um agente externo informou pela API.
   agent
   /// Só histórico: chamadas de antes de a Prospecção virar outro produto. Nada mais grava isto,
@@ -142,6 +144,10 @@ model Profile {
   searchQueries      Json      @default("[]")
   /// O que derruba uma oportunidade sem discussão. string[]
   dealbreakers       Json      @default("[]")
+  /// Regras que a pessoa criou a partir de um 👎 (lib/profiles/learned.ts). LearnedRule[]
+  learned            Json      @default("[]")
+  /// Anúncio mais velho que isto não entra nem gasta IA. Nulo = sem limite.
+  maxAgeDays         Int?      @default(30)
   /// Códigos de REGIMES (lib/profiles/types.ts). Vazio = qualquer um. string[]
   regimes            Json      @default("[]")
   /// Códigos de WORK_MODES. Vazio = qualquer uma. string[]
@@ -241,6 +247,8 @@ model Opportunity {
   stage          Stage    @default(found)
   /// Para contar os dias parados na Esteira.
   stageChangedAt DateTime @default(now())
+  /// A pessoa guardou: sai de Vagas, da Esteira e das contas. A etapa fica, e é para ela que volta.
+  archivedAt     DateTime?
   updatedAt      DateTime @updatedAt
 
   /// A chamada que deu a nota atual. Uma chamada avalia vários anúncios.

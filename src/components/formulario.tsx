@@ -119,7 +119,7 @@ export function Formulario({
   }
 
   function aoDigitar(evento: FormEvent<HTMLFormElement>) {
-    const nome = (evento.target as HTMLInputElement).name;
+    const nome = (evento.target as HTMLInputElement).name.replace(/\[\]$/, "");
     if (nome in erros) setErros((atuais) => Object.fromEntries(Object.entries(atuais).filter(([campo]) => campo !== nome)));
   }
 
@@ -270,8 +270,10 @@ export function Marcacoes({
   opcoes: Readonly<Record<string, string>>;
   marcadas: readonly string[];
 }) {
+  const { erros, prefixo } = use(Contexto);
+  const erro = erros[nome];
   return (
-    <fieldset className="min-w-0">
+    <fieldset className="min-w-0" aria-describedby={erro ? `${prefixo}-${nome}-erro` : undefined}>
       <legend className="mb-1 text-meta font-semibold text-tinta-2">{legenda}</legend>
       <div className="flex flex-wrap gap-2">
         {Object.entries(opcoes).map(([valor, texto]) => (
@@ -294,7 +296,13 @@ export function Marcacoes({
           </label>
         ))}
       </div>
-      {ajuda && <p className="mt-1 text-meta text-tinta-3">{ajuda}</p>}
+      {erro ? (
+        <p id={`${prefixo}-${nome}-erro`} role="alert" className="mt-1 text-meta text-erro">
+          {erro}
+        </p>
+      ) : (
+        ajuda && <p className="mt-1 text-meta text-tinta-3">{ajuda}</p>
+      )}
     </fieldset>
   );
 }

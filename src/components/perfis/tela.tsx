@@ -1,3 +1,4 @@
+import type { Vote } from "@/lib/opportunities/feedback";
 import type { ProfileRecord, ProfileSummary } from "@/lib/profiles/types";
 import { Importar } from "./importar";
 import { NovoPerfil } from "./novo";
@@ -31,19 +32,21 @@ export function TelaPerfil({
   perfis,
   ativo,
   perfil,
+  votos,
   leitor,
   agora,
 }: {
   perfis: readonly ProfileSummary[];
   ativo: ProfileSummary;
   perfil: ProfileRecord;
+  votos: readonly Vote[];
   leitor: string | null;
   agora: string;
 }) {
   return (
     <Pasta perfis={perfis} ativo={ativo} aberto={perfil} resumo={<Resumo perfil={perfil} />} agora={agora}>
       {/* A chave fecha as edições abertas quando o perfil muda. */}
-      <Prontuario key={perfil.id} perfil={perfil} ativo={perfil.id === ativo.id} leitor={leitor} agora={agora} />
+      <Prontuario key={perfil.id} perfil={perfil} ativo={perfil.id === ativo.id} votos={votos} leitor={leitor} agora={agora} />
     </Pasta>
   );
 }

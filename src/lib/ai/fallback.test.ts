@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import type { Db } from "../db/client.ts";
 import { memoryDb } from "../db/testing.ts";
-import { loadCalls, loadUsage } from "../evals/usage.ts";
+import { loadHistory } from "../evals/history.ts";
+import { loadUsage } from "../evals/usage.ts";
 import { InvalidInput } from "../profiles/input.ts";
 import { codeOf, connectEndpoint, connectKey, loadChain, loadConnections, removeKey, saveCap, saveChain, saveFree, testConnection, type Deps } from "./connections.ts";
 import { AiError } from "./errors.ts";
@@ -82,7 +83,7 @@ test("se persiste, a reserva assume, e o registro diz no lugar de quem e por quÃ
   await next.result;
   assert.deepEqual(next.sent.map(isGemini), [false]);
 
-  const { calls } = await loadCalls(db, 10);
+  const { calls } = await loadHistory(db);
   assert.deepEqual(calls.map(({ covering, retries }) => [covering, retries]), [
     [{ model: "Gemini 3.5 Flash-Lite", reason: "rate" }, 0], [{ model: "Gemini 3.5 Flash-Lite", reason: "rate" }, 0], [null, 1],
   ]);

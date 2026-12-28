@@ -10,6 +10,8 @@ import { ask, type Question } from "./providers.ts";
 export interface Job<T> extends Question {
   /** De qual ordem de modelos em Conexões ela usa. */
   task: Task;
+  /** Como a chamada aparece em Evals e custos, quando não é o nome da ordem. */
+  as?: "focus";
   /** A pessoa está parada na tela, esperando: mesmo sem reserva, desiste logo e diz por quê. */
   hurry?: boolean;
   profileId: string;
@@ -37,7 +39,7 @@ export interface Receipt extends Usage {
 }
 
 /** Como o aviso de teto chama cada trabalho. */
-const CAP_WORDS: Record<Task, [what: string, each: string]> = { triage: ["mais notas", "cada uma"], extraction: ["esta leitura", "ela"], material: ["este texto", "ele"] };
+const CAP_WORDS: Record<Task | "focus", [what: string, each: string]> = { focus: ["este ajuste", "ele"], triage: ["mais notas", "cada uma"], extraction: ["esta leitura", "ela"], material: ["este texto", "ele"] };
 
 /** Para menos, para o teto errar para o lado seguro. Em português um token tem perto de 3,5 letras. */
 const CHARS_PER_TOKEN = 2.5;
@@ -118,7 +120,7 @@ async function attempt<T>(db: Db, job: Job<T>, choice: Choice, deps: Deps, { alo
   const { tries, wait: patience } = alone && !job.hurry ? PATIENCE.alone : PATIENCE.reserve;
   const { id } = await db.triageLog.create({
     data: {
-      task: job.task, profileId: job.profileId, opportunityId: job.opportunityId, provider, model: model.id, promptVersion: job.promptVersion,
+      task: job.as ?? job.task, profileId: job.profileId, opportunityId: job.opportunityId, provider, model: model.id, promptVersion: job.promptVersion,
       items: job.items ?? 1, status: "running", fallbackFrom: from, fallbackReason: reason,
     },
     select: { id: true },
@@ -220,7 +222,7 @@ const budget = (shared.miraBudget ??= { held: 0, waiting: [], turn: Promise.reso
  * Separa do teto o máximo que esta chamada pode custar. O provedor corta a resposta
  * ali. Se só não cabe por causa das chamadas em curso, espera uma delas acabar.
  */
-function reserve(db: Db, job: Pick<Job<unknown>, "task" | "system" | "user" | "schema" | "minTokens" | "maxTokens">, { model, free }: Choice): Promise<{ maxTokens: number; release: () => void }> {
+function reserve(db: Db, job: Pick<Job<unknown>, "task" | "as" | "system" | "user" | "schema" | "minTokens" | "maxTokens">, { model, free }: Choice): Promise<{ maxTokens: number; release: () => void }> {
   const isFree = free || model.input + model.output === 0;
   const question = (job.system.length + job.user.length + JSON.stringify(job.schema).length) / CHARS_PER_TOKEN;
   const reservation = budget.turn.then(async () => {
@@ -236,7 +238,7 @@ function reserve(db: Db, job: Pick<Job<unknown>, "task" | "system" | "user" | "s
         return { maxTokens, release: hold(question * model.input + maxTokens * model.output) };
       }
       if (held === 0) {
-        const [what, each] = CAP_WORDS[job.task];
+        const [what, each] = CAP_WORDS[job.as ?? job.task];
         const needed = Math.ceil(question * model.input + job.minTokens * model.output);
         throw new AiError(
           "cap",

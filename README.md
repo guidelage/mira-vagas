@@ -22,19 +22,31 @@ Prefere ser guiado? `npm run setup` faz a instalação e oferece perfis de exemp
 | Tela | Para quê |
 | --- | --- |
 | **Hoje** | O começo do dia: o funil inteiro, o que espera você e o que falta ligar. |
-| **Vagas** | O que passou da sua nota de corte, com o fato que comprova cada requisito e o que falta. |
+| **Vagas** | O que passou da sua nota de corte, com o fato que comprova cada requisito e o que falta. Dá para filtrar por data e pôr na ordem de nota, data ou salário. |
 | **Fontes** | Cada coletor nas últimas 24 horas e por que algum falhou. |
 | **Esteira** | Da encontrada à fechada, com há quantos dias cada uma está parada. |
-| **Perfis** | Um por tipo de busca, com o Fact Bank: os fatos sobre você que podem ser citados. |
-| **Evals e custos** | Se a nota acerta o seu gosto, medido pelos seus 👍 e 👎, e quanto custou. |
+| **Perfis** | Um por tipo de busca, com o Fact Bank: os fatos sobre você que podem ser citados. É também onde ficam as regras aprendidas com os seus votos. |
+| **Evals e custos** | Se a nota acerta o seu gosto, medido pelos seus 👍 e 👎, e quanto custou, chamada por chamada. O histórico antigo pode ser limpo; o gasto de hoje fica. |
 | **Conexões** | Em três abas: IA e custos, Fontes e publicação, Agentes e acesso. |
 | **Material** | Currículo, proposta e dossiê, com a prova de cada frase ao lado. |
+
+**O 👎 ensina.** Diga por que uma vaga não serviu e o MiraVagas sugere uma regra pronta: um termo que não deve mais aparecer, um valor mínimo, um nível, um lugar ou uma empresa. Você confirma ou ajusta, a lista muda na hora e a regra vale nas próximas coletas. Se o termo também está na sua busca, a tela diz qual e oferece tirar de lá e bloquear, tudo junto. Dá para desfazer ali mesmo. Em Perfis, "Aprendido com seus votos" mostra cada regra e cada voto que vai como exemplo para a IA, e tudo pode ser corrigido ou removido.
+
+**Ou peça em palavras.** Em Perfis, "Ajustar com IA" lê um pedido como "não quero estágio, só analista de RH no Rio acima de R$ 2.200" e propõe as mudanças na busca. Você desmarca o que não quiser e aplica. Nada muda antes disso, e dá para desfazer.
+
+**Arquivar não é votar.** Guarde a vaga que você não quer mais acompanhar, em Vagas ou na Esteira. Ela sai das listas e das contas, e volta à mesma etapa em Arquivadas.
 
 Três regras valem em todo lugar:
 
 - **Coletar não gasta IA.** Só a nota e os textos usam o modelo, com registro de tokens e custo e um teto por dia.
 - **Frase sem fato fica marcada.** Só fato que você confirmou entra no currículo.
 - **Nada sai sozinho.** O MiraVagas prepara o rascunho. Quem revisa e envia é você.
+
+## Qual IA usar
+
+Uma chave basta: Anthropic, OpenAI, Google Gemini, Groq, NVIDIA, OpenRouter ou um endereço compatível com a OpenAI, como o Ollama no seu computador. Dá para pôr mais de um modelo em ordem, e o seguinte assume quando o primeiro falha.
+
+A **NVIDIA** dá créditos de avaliação para modelos abertos. Crie a chave em [build.nvidia.com](https://build.nvidia.com/settings/api-keys), cole em Conexões e ela é reconhecida pelo começo `nvapi-`. Se o modelo que você quer não está na lista, digite o nome dele.
 
 ## Fontes
 
@@ -72,7 +84,7 @@ Depois é só pedir: "roda o radar e me diz o que vale a pena hoje".
 | `/api/v1/openapi.json` | A mesma lista em OpenAPI 3.1. |
 | `/api/v1/skills` | Os roteiros da pasta [`skills/`](skills), prontos para o agente seguir. |
 
-Toda chamada exige chave, até no próprio computador. Há chave que só consulta e chave que também trabalha. A que trabalha coleta, pede nota e rascunho, guarda anúncio e move na Esteira. Nenhuma vota, aprova currículo, envia, muda limite ou apaga.
+Toda chamada exige chave, até no próprio computador. Há chave que só consulta e chave que também trabalha. A que trabalha coleta, pede nota e rascunho, guarda anúncio, move na Esteira e arquiva. Nenhuma vota, aprova currículo, envia, muda limite ou apaga.
 
 Em Conexões, Agentes e acesso, dá para importar skills de um repositório público do GitHub. Elas servem ao agente que você ligar; a IA do MiraVagas não as lê. Leia antes de importar. O agente informa o gasto dele em `POST /api/v1/costs`, e o valor aparece em Evals e custos.
 

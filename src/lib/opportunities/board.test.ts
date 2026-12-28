@@ -6,7 +6,7 @@ import type { Db } from "../db/client.ts";
 import { memoryDb } from "../db/testing.ts";
 import { saveBlocklist } from "./blocklist.ts";
 import { advanceTo, loadBoard, moveTo } from "./board.ts";
-import { daysIn, isStalled, nextStage, railOf, totals, type BoardItem } from "./stages.ts";
+import { daysIn, isStalled, measures, nextStage, railOf, type BoardItem } from "./stages.ts";
 import { loadToday } from "./today.ts";
 import type { Pay } from "./types.ts";
 
@@ -19,7 +19,6 @@ before(async () => {
 after(() => db.$disconnect());
 
 const stageOf = async (id: string) => (await db.opportunity.findUniqueOrThrow({ where: { id } })).stage;
-const pay = (amount: number, currency: Pay["currency"], period: Pay["period"] = "month") => ({ pay: { amount, currency, period } });
 const item = (id: string, over: Partial<BoardItem>) => ({ id, stage: "sent", since: "2026-12-20T12:00:00Z", score: 80, ...over }) as BoardItem;
 
 test("a Esteira traz só o perfil pedido, sem o que foi descartado nem bloqueado", async () => {
@@ -61,18 +60,22 @@ test("enviou por conta própria: o rascunho para de esperar em Hoje", async () =
   assert.equal((await loadToday(db, AUDIT)).pending.length, before - 1);
 });
 
-test("totais não somam moedas nem períodos diferentes, e hora vira faixa", () => {
-  assert.deepEqual(totals([]), []);
-  assert.deepEqual(
-    totals([
-      pay(9000.1, "BRL"), pay(5000.2, "BRL"), pay(4800, "BRL", "total"), pay(900, "EUR", "total"), pay(148_000, "USD", "year"),
-      pay(70, "USD", "hour"), pay(35, "USD", "hour"), pay(35, "EUR", "hour"), { pay: null },
-    ]).map(({ currency, period, amount, upTo }) => [currency, period, amount, upTo]),
-    [
-      ["BRL", "month", 14_000.3, null], ["BRL", "total", 4800, null], ["USD", "year", 148_000, null], ["USD", "hour", 35, 70],
-      ["EUR", "total", 900, null], ["EUR", "hour", 35, null],
-    ],
-  );
+const job = (amount: number | null, currency: Pay["currency"] = "BRL", period: Pay["period"] = "month") => ({ track: "job" as const, pay: amount === null ? null : { amount, currency, period } });
+const gig = (amount: number, currency: Pay["currency"] = "BRL", period: Pay["period"] = "total") => ({ ...job(amount, currency, period), track: "gig" as const });
+const read = (...args: Parameters<typeof measures>) => measures(...args).map(({ kind, track, currency, period, amount, upTo }) => [kind, track, currency, period, amount, upTo]);
+
+test("salários de várias vagas viram média e teto, e nunca soma", () => {
+  assert.deepEqual(read([]), []);
+  assert.deepEqual(read([job(1_800), job(2_400), job(3_000), job(4_800), job(null)]), [["average", "job", "BRL", "month", 3_000, 4_800]]);
+  assert.deepEqual(read([job(1_894.5)]), [["average", "job", "BRL", "month", 1_894.5, null]], "uma vaga só mostra o valor dela, com centavos");
+  assert.deepEqual(read([job(9_000), job(5_000, "USD"), job(120_000, "USD", "year"), job(40, "USD", "hour"), job(70, "USD", "hour")].slice(3)), [["range", "job", "USD", "hour", 40, 70]]);
+  assert.deepEqual(read([job(2_000), ...Array.from({ length: 9 }, () => job(null))]), [], "um valor em dez vagas não representa o trilho");
+});
+
+test("projeto só se soma quando a pessoa vê só freelas, e moeda nunca se mistura", () => {
+  const gigs = [gig(4_800), gig(1_200.1), gig(900, "EUR"), gig(35, "USD", "hour"), gig(70, "USD", "hour")];
+  assert.deepEqual(read(gigs, { gigs: true }), [["sum", "gig", "BRL", "total", 6_000.1, null], ["range", "gig", "USD", "hour", 35, 70], ["sum", "gig", "EUR", "total", 900, null]]);
+  assert.deepEqual(read([gig(1_000), gig(2_000), gig(6_000), job(2_500)]), [["average", "gig", "BRL", "total", 3_000, 6_000], ["average", "job", "BRL", "month", 2_500, null]]);
 });
 
 test("cada trilho tem a sua ordem, e só o que está em andamento fica parado", () => {

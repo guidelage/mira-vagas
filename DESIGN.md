@@ -244,12 +244,12 @@ ganha Confirmar todos, que passa a ser o botão cheio; Adicionar fato vira linha
 
 ### 4.4 Trilho e cartão da Esteira
 
-- **Trilho:** fundo `calha`, raio 16, recheio de 4px. Nome, quantidade em 23 e totais em cima, alinhados entre os seis; embaixo, a fila com rolagem própria. No mínimo 192px; quando não cabem, só o quadro rola de lado, nunca a página. Vazio diz o que entra ali.
-- **Totais:** uma linha por moeda e por período ("R$ 52.400 por mês", "US$ 5.900 em projetos"). Moedas e períodos nunca se somam. Valor por hora vira faixa, do menor ao maior.
-- **Cartão:** `elevado` com `--contorno`, raio 12, 8px entre um e outro; ao passar o mouse, `--contorno-forte`. Título (até 3), empresa ou "Freela", valor, nota e tempo na etapa. Com 7 dias em Material pronto, Enviada ou Entrevista, o tempo ganha relógio e `alerta`.
+- **Trilho:** fundo `calha`, raio 16, recheio de 4px. Nome, quantidade em 23 e valores em cima, alinhados entre os seis; embaixo, a fila com rolagem própria. No mínimo 192px; quando não cabem, só o quadro rola de lado, nunca a página. Vazio diz o que entra ali.
+- **Valores:** salário nunca se soma, porque a pessoa vai ficar com uma vaga só. A etapa mostra "média R$ 2.400 · até R$ 4.800", uma linha por moeda e período; com uma vaga só, o valor dela. Valor por hora vira faixa. Quando quase nenhuma informa o valor, "12 acima do corte". Soma ("R$ 9.600 em projetos") só de projeto e só quando o recorte é Freelas. Vale também para o funil de Hoje.
+- **Cartão:** `elevado` com `--contorno`, raio 12, 8px entre um e outro; ao passar o mouse, `--contorno-forte`. Título (até 3), empresa ou "Freela", valor, nota e tempo na etapa. Com 7 dias em Pronta para enviar, Enviada ou Entrevista, o tempo ganha relógio e `alerta`.
 - **Mover:** seta para a etapa seguinte e seletor com as seis, no pé do cartão. No mouse aparecem ao passar ou focar; no toque ficam sempre à vista, com 44px. Arrastar é o atalho do mouse, com o trilho de destino em `rebaixo`. O foco vai com o cartão.
 - **Aviso:** toda mudança mostra para onde foi e Desfazer, por 12 segundos. Desfazer devolve também a data da etapa. Vários avisos se empilham no mesmo lugar.
-- **Filtros:** um botão só, "Filtrar", com vaga ou freela, paradas, sem material, sem valor e moeda, cada um com a contagem. Marcados do mesmo grupo se somam; de grupos diferentes, se cruzam. Os totais do trilho seguem o filtro. Quem só procura vaga não vê o grupo de trilha, e quem tem uma moeda só não vê o de moeda.
+- **Filtros:** um botão só, "Filtrar", com vaga ou freela, paradas, sem currículo ou proposta, sem valor informado e moeda, cada um com a contagem. Marcados do mesmo grupo se somam; de grupos diferentes, se cruzam. Os valores do trilho seguem o filtro. Ao lado dele, o período de publicação, igual ao de Vagas. Quem só procura vaga não vê o grupo de trilha, e quem tem uma moeda só não vê o de moeda.
 - **Celular:** as seis etapas em blocos de raio 12, 3 por 2, com as quantidades, e um trilho por vez.
 
 ### 4.5 Curva de calibração
@@ -271,6 +271,9 @@ ganha Confirmar todos, que passa a ser o botão cheio; Adicionar fato vira linha
 - **Selo de estado:** ponto de 8px e texto. Pílula colorida só na Esteira e nos Evals.
 - **Tabela:** 13px, cabeçalho em `tinta-3`, número à direita, linha de 40px. No celular vira lista com os três campos que importam.
 - **Menu e gaveta:** menu em `elevado`, raio 12; gaveta em `superficie`, raio 24, a 8px das bordas da janela, os dois com `--sombra-alta`. Gaveta de até 440px à direita; no celular sobe de baixo. Fecha com Esc, clique fora e botão, e sai por onde entrou (200ms) antes de sumir. A peça é `src/components/janela.tsx`, um `<dialog>` com o véu em `--veu`.
+- **Diálogo:** só para o que não tem volta e pede escolha, como Limpar histórico. Até 448px no meio da tela, embaixo no celular, em `elevado`, raio 24. Diz quanto sai antes do botão, que é de linha em `erro`. Tudo o que dá para desfazer dispensa pergunta.
+- **Arquivadas:** botão quieto com a quantidade, junto dos filtros de Vagas e da Esteira. Só aparece quando há alguma. Abre a gaveta com Restaurar em cada linha.
+- **Ajustar com IA:** gaveta em três passos no mesmo lugar: o pedido em palavras, as mudanças marcadas em grupos com o valor de hoje embaixo, e o que foi feito com Desfazer. Um botão cheio por passo.
 - **Estado vazio:** uma frase com o que vai aparecer ali e um botão que faz aparecer. Sem ilustração.
 - **Gravação:** a tela muda na hora. Se o banco recusar, volta ao que estava salvo e diz o que não foi salvo, perto de onde a pessoa clicou.
 - **Edição no lugar:** um lápis por seção troca a leitura pelo formulário, no mesmo ponto da página. Esc fecha se nada mudou. Erro vai embaixo do campo, com o foco no primeiro. Ao fechar, o foco volta ao lápis. Com um formulário aberto, o botão cheio da tela vira linha e o cheio passa a ser o Salvar.
@@ -281,14 +284,14 @@ ganha Confirmar todos, que passa a ser o botão cheio; Adicionar fato vira linha
 - **Barra presa no pé da folha:** fica fora do que rola, com uma linha em cima. O texto termina 32px antes dela e nunca esmaece nem é cortado no meio dos botões.
 - **Trabalho em segundo plano** (coleta e notas): o traço de 2px corre sobre a linha entre o cabeçalho e o miolo, e na fase das notas ele cresce com o que já foi feito. O resumo da tela conta: "Coletando: 3 de 9 fontes prontas", depois "11 novas coletadas. Dando nota: 5 de 15." Espera e troca de IA entram na mesma frase. Coletar vira Parar enquanto roda. Os números são reais. Nada trava, o que chega entra na lista, e ao fim o resumo diz o saldo a quem estava olhando.
 - **Sem nota:** acima da lista de Vagas, o motivo em uma frase e o botão que resolve ("Dar nota às 5 pendentes", Abrir Conexões ou Mudar o teto). A folha de um anúncio sem nota tem o seu próprio "Dar nota".
-- **Filtros de Vagas:** no alto da lista, sem caixa: busca por título ou empresa e, embaixo, região, fonte e nota em `select` nativo de 13px sem borda. Filtro fora do padrão fica em `acao` sobre `acao-suave`, 600, e "Limpar" aparece na linha da busca. Os pontos da régua seguem o filtro.
-- **Ordem de modelos:** lista numerada por função: Primeiro, Reserva 1, Reserva 2. Cada linha tem o `select`, subir e tirar; "Outro modelo na chave Google" repete o provedor sem pedir chave; "Reserva de outro provedor" só aparece se houver um ligado fora da lista. Em tela estreita o papel vai para cima do campo.
+- **Filtros de Vagas:** no alto da lista, sem caixa: busca por título ou empresa e, embaixo, região, fonte, nota, período e ordem em `select` nativo de 13px sem borda. Filtro fora do padrão fica em `acao` sobre `acao-suave`, 600, e "Limpar" aparece na linha da busca. Os pontos da régua seguem o filtro. "Escolher datas" abre De e Até logo abaixo, e uma data só já vale. Em "Maior salário", cada moeda forma o seu bloco, com o real primeiro. O que as regras da pessoa escondem vira uma linha quieta com a contagem e "Ver regras".
+- **Ordem de modelos:** lista numerada por função: Primeiro, Reserva 1, Reserva 2. Cada linha tem o `select`, subir e tirar; "Outro modelo na chave Google" repete o provedor sem pedir chave; "Digitar outro modelo", só com a NVIDIA ligada, abre um campo no lugar; "Reserva de outro provedor" só aparece se houver um ligado fora da lista. Em tela estreita o papel vai para cima do campo.
 - **Linha de documento** (Material): texto editável sem caixa, que ganha fundo `rebaixo` no mouse e contorno no foco. Enter cria a linha seguinte; Backspace na linha vazia a tira. À direita, na margem de 17rem, a prova em 13px: `Check` em `ok` e o fato, ou `Minus` em `alerta`, o problema em 600 ("O número 2024 não está no fato") e as saídas: ligar a um fato, Está certo, Tirar. Em tela estreita a prova vai para baixo da linha.
 - **Nota ATS:** 46px na coluna lateral, com "Ainda não aparecem" antes de "Já aparecem" e o aviso "Só inclua o que for verdade". Muda a cada tecla. Sem medidor nem cor: nota alta não é o objetivo.
 - **Barra do material:** estado à esquerda e "Guardado" à direita, sobre os botões. No celular gruda na barra de abas, e Escrever de novo vira ícone.
 - **Foco do perfil:** seletor "O que procurar" na identidade, com o efeito escrito embaixo. Vale na hora. O que sai de foco some, sem aviso no lugar: nem filtro de trilha, nem valor-hora, nem fonte.
 - **Apagar:** dois passos no lugar, sem modal. O primeiro clique diz o que vai junto ("11 fatos e 29 oportunidades") e põe o foco em Manter. Apagar perfil fica no fim da página.
-- **Feedback:** `ThumbsUp` e `ThumbsDown` da Lucide, sempre na barra da folha. O 👎 abre o motivo no lugar, sem modal. Emoji nunca aparece na interface.
+- **Feedback:** `ThumbsUp` e `ThumbsDown` da Lucide, sempre na barra da folha. O 👎 abre o motivo no lugar, sem modal. Escolhido o motivo, o mesmo lugar traz a regra sugerida já preenchida, com um botão de linha para confirmar e "Agora não". Confirmada, vira uma frase com o que mudou ("13 saíram da lista") e Desfazer, que fica enquanto a regra existir. Em Perfis, "Aprendido com seus votos" lista as regras por tipo, com o anúncio que ensinou cada uma, um lápis que corrige no lugar e um X que tira em um clique; embaixo, os votos que a IA lê como exemplo, cada um com o seu X e Desfazer. Termo que também está na busca: a frase em `alerta` diz qual, e o botão passa a "Remover da busca e bloquear termo". Emoji nunca aparece na interface.
 - **Foco:** contorno de 2px na ação, afastado 2px.
 
 Em `tokens.css`: `--contorno` e `--contorno-forte` são o fio do que está parado; `--sombra-alta` é a única sombra, só do que flutua.
@@ -319,7 +322,7 @@ Adaptadas à mão dos componentes gratuitos (MIT) de `../_referencias/affectui`,
 | `CaixaDeDecisoes` | `decision-inbox-clean` | "Esperando você", em Hoje |
 | `Passos` | `progress-tracker-clean` | "Para o MiraVagas trabalhar inteiro", em Hoje |
 | `MenuDeFiltros` | `filter-menu-clean` | Esteira |
-| `PilhaDeAvisos` | `notification-stack-clean` | Esteira |
+| `PilhaDeAvisos` | `notification-stack-clean` | Esteira, Vagas e Perfis |
 | `Divisa` | `resizable-clean` | Vagas e Material |
 | `Revelar` | `text-reveal` | só o título da tela |
 | `Segmentado` | `segmented-control-clean` | toda troca de vista |
@@ -384,7 +387,7 @@ Regras de adaptação:
 | Esteira | **Seis trilhos** em fundo rebaixado, com cartões compactos e dias parados. | A pergunta é onde a fila travou. Vazio e acúmulo precisam aparecer de longe. |
 | Perfis | **Prontuário:** em dois painéis, identidade fixa 3/12 (nunca menos de 304px) e Fact Bank em capítulos 9/12, com edição no lugar e a origem de cada fato. A identidade nunca tem rolagem própria: comprida, rola junto com a folha e para no fim. | É um documento sobre a pessoa, que o agente lê. Ler primeiro, corrigir onde está. |
 | Fontes | **Faixas de 24 horas:** uma linha por coletor sobre a mesma régua de tempo, com cada execução no horário em que rodou. | A pergunta é quem parou e quando. Falha aparece como buraco na faixa. |
-| Evals e custos | **Curva de calibração:** nota dada no eixo x, taxa de 👍 no eixo y, com a precisão em 46px ao lado. Custos embaixo, em extrato por modelo e função. | A pergunta é se dá para confiar na nota. A curva responde; uma faixa de indicadores não. |
+| Evals e custos | **Curva de calibração:** nota dada no eixo x, taxa de 👍 no eixo y, com a precisão em 46px ao lado. Custos embaixo, em extrato por modelo e função, e as chamadas de 20 em 20 com período, situação e busca. | A pergunta é se dá para confiar na nota. A curva responde; uma faixa de indicadores não. |
 | Conexões | **Painel de ajustes em três abas:** IA e custos (chaves, modelos, estilo, teto), Fontes e publicação (Reddit, lista negra, Cloudflare), Agentes e acesso (agentes, skills do GitHub, celular e rede). Em cada uma, grupos com rótulo à esquerda e controle à direita (4/8). O que se cola em outro lugar (chave, comando, endereço) vem em mono sobre `rebaixo`, com botão de copiar. | A pergunta é se está tudo ligado. Ninguém ajusta tudo no mesmo dia, então cada assunto tem a sua aba, e um link para um grupo abre a aba dele. |
 | Material (na oportunidade) | **Documento com margem de provas:** o currículo ou a proposta no centro e, na margem, o fato que sustenta cada frase. Ao lado, a nota ATS em outro painel, com a divisa ajustável. | O risco é a IA inventar. Frase sem fato fica marcada antes do envio. |
 

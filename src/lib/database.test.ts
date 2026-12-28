@@ -111,7 +111,7 @@ test("rodar o seed de novo ou limpar não toca em perfil de verdade", async () =
   assert.equal(await active(), mine.id);
   assert.equal((await listProfiles(db)).length, 7);
   assert.equal((await loadToday(db, "exemplo-pior-caso")).opportunities.length, 300);
-  assert.deepEqual(await loadToday(db, "exemplo-vazio"), { opportunities: [], pending: [], place: { known: false, suggestion: null }, acceptsRemote: true });
+  assert.deepEqual(await loadToday(db, "exemplo-vazio"), { refused: 0, old: 0, opportunities: [], pending: [], place: { known: false, suggestion: null }, acceptsRemote: true });
 
   assert.equal(await removeSamples(db), 6);
   assert.deepEqual((await listProfiles(db)).map(({ name, cutoff }) => [name, cutoff]), [["Meu perfil", 55]]);
@@ -121,7 +121,7 @@ test("rodar o seed de novo ou limpar não toca em perfil de verdade", async () =
 
 test("tirar a Prospecção leva só o que é dela: Carreira, chaves de IA e custo ficam", async () => {
   const cut = MIGRATIONS.indexOf("20261228010000_so_carreira");
-  const old = await memoryDb(MIGRATIONS.slice(0, cut));
+  const old = await memoryDb(MIGRATIONS.toSpliced(cut, 1)); // o cliente de hoje já pede as colunas que vieram depois
   await seedSamples(old, SAMPLES);
   for (const key of ["ai.gemini.key", "ai.dailyCapCents", "cloudflare.token", "profile.active", "offer.active", "pages.seen", "pilot.config", "whatsapp.meta", "payments.pix", "prospecting.cutoff"]) await setSetting(old, key, "x");
   await old.$executeRawUnsafe(`INSERT INTO "triage_logs" ("id", "provider", "model", "promptVersion", "status", "costMicroUsd", "task") VALUES ('velho', 'google', 'm', '1', 'ok', 900, 'reply')`);
@@ -137,7 +137,7 @@ test("tirar a Prospecção leva só o que é dela: Carreira, chaves de IA e cust
   const before = await read();
   assert.ok(before.opportunities.length > 0 && before.facts.length > 0 && before.votes.length > 0);
 
-  await migrate(old, MIGRATIONS.slice(cut));
+  await migrate(old, MIGRATIONS.slice(cut, cut + 1));
 
   assert.deepEqual(await read(), before);
   assert.deepEqual((await old.setting.findMany({ orderBy: { key: "asc" } })).map(({ key }) => key), ["ai.dailyCapCents", "ai.gemini.key", "cloudflare.token", "profile.active"]);

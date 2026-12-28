@@ -26,7 +26,9 @@ export function Abas({
   const [resto, setResto] = useState({ antes: false, depois: false });
 
   useEffect(() => {
-    aba.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Só de lado: rolar também a página desfaria um link que leva a uma seção do perfil.
+    const [lista, aberta] = [fila.current?.getBoundingClientRect(), aba.current?.getBoundingClientRect()];
+    if (lista && aberta) fila.current?.scrollBy({ left: Math.min(0, aberta.left - lista.left) || Math.max(0, aberta.right - lista.right) });
   }, [aberto]);
 
   useEffect(() => {

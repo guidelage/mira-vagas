@@ -8,7 +8,7 @@ import { mainKind, materialHref } from "@/lib/materials/types";
 import type { Opportunity } from "@/lib/opportunities/types";
 import { botao } from "../botao";
 
-const CLASSE = botao("acao", "max-mesa:h-12 max-mesa:flex-1");
+const CLASSE = botao("acao", "max-mesa:h-12 max-mesa:flex-1 max-mesa:px-3!");
 
 /** O botão da decisão em Vagas e na Esteira. Um clique já começa a escrever e leva ao documento. */
 export function GerarMaterial({ item: { id, track, materials } }: { item: Pick<Opportunity, "id" | "track" | "materials"> }) {

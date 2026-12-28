@@ -1,4 +1,4 @@
-import { normalize } from "../../src/lib/opportunities/dedupe.ts";
+import { normalize } from "../../src/lib/opportunities/normalize.ts";
 import type { Search } from "./types.ts";
 
 /*
@@ -65,7 +65,7 @@ const ABBREVIATIONS: readonly (readonly [string, string])[] = [
 ];
 
 /** Cargo e nível servem a qualquer área, então não dizem nada sobre ela. */
-const GENERIC = new Set(
+export const GENERIC = new Set(
   ("de da do das dos e em para com por a o as os na no ou the of and for in to with "
     + "analista assistente auxiliar ajudante operador operadora tecnico tecnica especialista consultor consultora consultoria coordenador coordenadora coordenacao "
     + "gerente gerencia supervisor supervisora lider lideranca encarregado encarregada diretor diretora estagio estagiario estagiaria aprendiz trainee profissional servicos servico "

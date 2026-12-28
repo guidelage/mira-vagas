@@ -107,6 +107,11 @@ function Linha({
             )}
           </span>
         </p>
+        {provedor === "nvidia" && (
+          <p className="mt-1 text-meta text-tinta-3">
+            O acesso comum é de avaliação, com créditos grátis. Não envie o que não pode sair do seu computador.
+          </p>
+        )}
         {provedor === "gemini" && (
           <p className="mt-1 text-meta text-tinta-3">
             Na cota grátis, o Google pode usar o que você envia para melhorar os produtos dele.
@@ -136,9 +141,13 @@ function Linha({
       )}
       {chave && (
         <Interruptor
-          rotulo="Chave em plano gratuito"
+          rotulo={provedor === "nvidia" ? "Créditos ou plano gratuito" : "Chave em plano gratuito"}
           alvo={nome}
-          ajuda={chave.free && "Os tokens aparecem em Evals e custos, mas valem US$ 0,00 e não contam no teto do dia."}
+          ajuda={
+            chave.free
+              ? "Os tokens aparecem em Evals e custos, mas valem US$ 0,00 e não contam no teto do dia."
+              : provedor === "nvidia" && "A NVIDIA não publica preço por token. Em conta paga, os tokens são contados, mas o valor aparece como zero: acompanhe no site dela."
+          }
           ligado={Boolean(chave.free)}
           gravar={(free) => saveFreeAction(provedor, free)}
           className="basis-full"

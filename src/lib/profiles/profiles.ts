@@ -1,11 +1,17 @@
 import type { RunStatus } from "../../generated/prisma/enums.ts";
+import type { Prisma, Profile } from "../../generated/prisma/client.ts";
+import type { Adjustable } from "../adjust/changes.ts";
 import type { Db } from "../db/client.ts";
-import { getSetting, setSetting } from "../settings.ts";
+import { companyKey, loadBlocklist } from "../opportunities/blocklist.ts";
+import { deleteSettings, getSetting, setSetting } from "../settings.ts";
 import { toFact } from "./facts.ts";
 import { InvalidInput, parseFocus, parseIdentity, parseNewProfile, parseResume, parseSearch, parseTerms } from "./input.ts";
-import { REGIMES, type Amount, type Currency, type ProfileRecord, type ProfileSummary, type Section, type WorkMode } from "./types.ts";
+import { current, prune, type LearnedRule } from "./learned.ts";
+import { REGIMES, type Amount, type Currency, type ProfileRecord, type ProfileSummary, type Regime, type Section, type WorkMode } from "./types.ts";
 
 const ACTIVE = "profile.active";
+/** O estado de antes do último Ajustar com IA. Fala do perfil, então sai junto com ele. */
+export const undoKey = (profileId: string) => `adjust.undo.${profileId}`;
 
 export function listProfiles(db: Db): Promise<ProfileSummary[]> {
   return db.profile.findMany({
@@ -42,14 +48,14 @@ export async function saveLocation(db: Db, profileId: string, location: string):
 }
 
 export async function loadRecord(db: Db, id: string): Promise<ProfileRecord | null> {
-  const row = await db.profile.findUnique({
+  const [row, blocklist] = await Promise.all([db.profile.findUnique({
     where: { id },
     include: {
       facts: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
       triageLogs: { where: { task: "extraction" }, orderBy: { createdAt: "desc" }, take: 1, select: { status: true, error: true, createdAt: true } },
       _count: { select: { opportunities: true, materials: true } },
     },
-  });
+  }), loadBlocklist(db)]);
   if (!row) return null;
   return {
     id: row.id,
@@ -63,15 +69,31 @@ export async function loadRecord(db: Db, id: string): Promise<ProfileRecord | nu
     searchQueries: row.searchQueries as string[],
     dealbreakers: row.dealbreakers as string[],
     regimes: REGIMES.filter((regime) => (row.regimes as string[]).includes(regime)),
-    workModes: row.workModes as WorkMode[],
     location: row.location,
     defaultCurrency: row.defaultCurrency,
-    salary: toAmount(row.salaryMinCents, row.salaryCurrency),
-    hourlyRate: toAmount(row.hourlyRateMinCents, row.hourlyRateCurrency),
+    maxAgeDays: row.maxAgeDays,
+    ...currentRules(row, blocklist),
     facts: row.facts.map(toFact),
     reading: toReading(row.triageLogs[0]),
     attached: row._count,
   };
+}
+
+/** Os mínimos, a modalidade e as regras aprendidas que ainda combinam com eles. */
+export function currentRules(row: Pick<Profile, "learned" | "workModes" | "salaryMinCents" | "salaryCurrency" | "hourlyRateMinCents" | "hourlyRateCurrency">, blocklist: readonly string[]) {
+  const wants = {
+    salary: toAmount(row.salaryMinCents, row.salaryCurrency),
+    hourlyRate: toAmount(row.hourlyRateMinCents, row.hourlyRateCurrency),
+    workModes: row.workModes as WorkMode[],
+  };
+  const blocked = new Set(blocklist.map(companyKey));
+  return { ...wants, learned: current(row.learned as unknown as LearnedRule[], wants, (company) => blocked.has(companyKey(company))) };
+}
+
+/** O que a tela precisa para sugerir uma regra depois do 👎 e para mostrar o que o Ajustar com IA mudaria. */
+export async function loadLearning(db: Db, id: string): Promise<Adjustable> {
+  const [row, blocklist] = await Promise.all([db.profile.findUniqueOrThrow({ where: { id } }), loadBlocklist(db)]);
+  return { ...currentRules(row, blocklist), searchQueries: row.searchQueries as string[], location: row.location, focus: row.focus, maxAgeDays: row.maxAgeDays, regimes: row.regimes as Regime[] };
 }
 
 /** Depois disto a leitura não volta mais: o MiraVagas foi fechado no meio dela. */
@@ -97,8 +119,10 @@ const PARSERS = { identity: parseIdentity, search: parseSearch, resume: parseRes
 /** Grava só a parte editada: duas abas abertas em partes diferentes não se atropelam. */
 export async function saveSection(db: Db, id: string, section: Section, input: unknown): Promise<void> {
   if (section === "terms") {
-    const { focus } = await db.profile.findUniqueOrThrow({ where: { id }, select: { focus: true } });
-    await db.profile.update({ where: { id }, data: parseTerms(input, focus) });
+    const [profile, blocklist] = await Promise.all([db.profile.findUniqueOrThrow({ where: { id } }), loadBlocklist(db)]);
+    const data = parseTerms(input, profile.focus);
+    const { learned } = currentRules({ ...profile, ...data }, blocklist);
+    await db.profile.update({ where: { id }, data: { ...data, learned: prune(profile.learned as unknown as LearnedRule[], learned) as unknown as Prisma.InputJsonValue } });
     return;
   }
   if (!Object.hasOwn(PARSERS, section)) throw new TypeError("Parte do perfil desconhecida.");
@@ -110,6 +134,7 @@ export async function saveSection(db: Db, id: string, section: Section, input: u
 /** Vai junto tudo que é só dele. O registro de triagem fica, para a conta de custo não mudar. */
 export async function deleteProfile(db: Db, id: string): Promise<void> {
   await db.profile.delete({ where: { id } });
+  await deleteSettings(db, [undoKey(id)]);
 }
 
 /** No seletor só aparece o nome, então dois iguais seriam impossíveis de distinguir. */

@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { costMicroUsd, fallbackPrice, ofProvider, theProvider, type Model, type Provider } from "./catalog.ts";
+import { CATALOG, costMicroUsd, fallbackPrice, ofProvider, theProvider, type Model, type Provider } from "./catalog.ts";
 import { AiError, type Usage } from "./errors.ts";
 
 /*
@@ -50,6 +50,7 @@ const URLS = {
   openai: "https://api.openai.com/v1",
   gemini: "https://generativelanguage.googleapis.com/v1beta",
   groq: "https://api.groq.com/openai/v1",
+  nvidia: "https://integrate.api.nvidia.com/v1",
   openrouter: "https://openrouter.ai/api/v1",
 } satisfies Record<Exclude<Provider, "custom">, string>;
 
@@ -71,9 +72,29 @@ export async function checkKey(provider: Provider, call: Call): Promise<void> {
     }
     return;
   }
+  if (provider === "nvidia") return checkNvidia(call);
   // Na OpenRouter a lista de modelos é pública e aceitaria qualquer chave.
   const path = { openai: "/models", gemini: "/models?pageSize=1", groq: "/models", openrouter: "/key", custom: "/models" }[provider];
   await request(provider, path, { headers: authorization(provider, call.key) }, CHECK_TIMEOUT, call);
+}
+
+/**
+ * A lista de modelos da NVIDIA é pública e responde até sem chave. Quem confere a chave é a
+ * conversa: um pedido sem mensagem é recusado antes de gastar, e o motivo diz se ela vale.
+ */
+async function checkNvidia(call: Call): Promise<void> {
+  const init = { method: "POST", headers: { "content-type": "application/json", ...authorization("nvidia", call.key) }, body: JSON.stringify({ model: CATALOG.nvidia.suggested.triage, messages: [], max_tokens: 1 }) };
+  try {
+    await request("nvidia", "/chat/completions", init, CHECK_TIMEOUT, call);
+  } catch (error) {
+    if (!(error instanceof AiError) || error.failure !== "request") throw error;
+  }
+}
+
+/** Os modelos que o provedor oferece agora, pelo nome que a API usa. */
+export async function listModels(provider: "nvidia", fetch: Fetch): Promise<string[]> {
+  const { data } = await request(provider, "/models", {}, CHECK_TIMEOUT, { key: "", fetch });
+  return Array.isArray(data) ? data.flatMap((model: { id?: unknown } | null) => (typeof model?.id === "string" ? model.id : [])) : [];
 }
 
 /* ---------- Anthropic, pelo SDK oficial ---------- */
@@ -140,7 +161,7 @@ function fromAnthropic(error: unknown): AiError {
 
 type Json = Record<string, unknown>;
 
-/** O jeito de pedir JSON. Endereço próprio pode não conhecer o primeiro. */
+/** O jeito de pedir JSON. Endereço próprio e modelo aberto podem não conhecer o primeiro. */
 type Format = "schema" | "object" | "text";
 
 interface Wire {
@@ -209,12 +230,19 @@ const WIRES: Record<Exclude<Provider, "anthropic">, Wire> = {
   })),
   // Só servidores que respeitam o formato pedido.
   openrouter: chat(({ schema, maxTokens }) => ({ max_tokens: maxTokens, response_format: strict(schema), provider: { require_parameters: true } })),
-  custom: chat(({ schema, maxTokens }, format) => ({
+  nvidia: chat(flexible),
+  custom: chat(flexible),
+};
+
+/** Cada modelo aceita um tanto do formato: começa pelo mais exigente, e quem recusa recebe o próximo. */
+const FLEXIBLE: readonly Provider[] = ["nvidia", "custom"];
+function flexible({ schema, maxTokens }: Question, format: Format): Json {
+  return {
     max_tokens: maxTokens,
     ...(format === "schema" && { response_format: strict(schema) }),
     ...(format === "object" && { response_format: { type: "json_object" } }),
-  })),
-};
+  };
+}
 
 const degrees = (temperature?: number) => (temperature === undefined ? {} : { temperature });
 
@@ -261,7 +289,7 @@ const priced = (model: Model, tokensIn: number, tokensOut: number): Usage => ({
   costMicroUsd: costMicroUsd(model, tokensIn, tokensOut),
 });
 
-/** O formato que cada endereço próprio aceitou. Descobrir de novo custaria um pedido recusado por anúncio. */
+/** O formato que cada servidor aceitou. Descobrir de novo custaria um pedido recusado por anúncio. */
 const formats = new Map<string, Format>();
 const NEXT_FORMAT: Record<Format, Format | null> = { schema: "object", object: "text", text: null };
 
@@ -272,7 +300,8 @@ async function askHttp(provider: Exclude<Provider, "anthropic">, model: Model, a
   const wire = WIRES[provider];
   const server = `${call.url ?? provider} ${model.id}`;
   let question = fixedTemperature.has(server) ? { ...asked, temperature: undefined } : asked;
-  let format = (provider === "custom" && formats.get(server)) || "schema";
+  const adapts = FLEXIBLE.includes(provider);
+  let format = (adapts && formats.get(server)) || "schema";
   for (;;) {
     const init = {
       method: "POST",
@@ -289,15 +318,15 @@ async function askHttp(provider: Exclude<Provider, "anthropic">, model: Model, a
         continue;
       }
       const next = NEXT_FORMAT[format];
-      if (provider !== "custom" || !next || !(error instanceof AiError) || error.failure !== "request") throw error;
+      if (!adapts || !next || !(error instanceof AiError) || error.failure !== "request") throw error;
       format = next;
       continue;
     }
-    if (provider === "custom") formats.set(server, format);
+    if (adapts) formats.set(server, format);
     const { text, stop, usage } = wire.read(reply, model);
     if (stop === "refusal") throw refused(provider, usage);
     if (stop === "cut") throw cut(provider, usage);
-    return { ...usage, json: parse(provider, provider === "custom" ? onlyJson(text) : text, usage) };
+    return { ...usage, json: parse(provider, adapts ? onlyJson(text) : text, usage) };
   }
 }
 
@@ -351,7 +380,8 @@ function fromStatus(provider: Provider, status: number, body: string, retryAfter
     if (/PerDay|quota_exceeded|per day/i.test(body)) return new AiError("quota", `A cota de hoje ${of} acabou.`, undefined, waitIn(body, retryAfter));
     return new AiError("rate", `${who} pediu para esperar: limite de uso por minuto.`, undefined, waitIn(body, retryAfter));
   }
-  if (status === 401 || /API_KEY_INVALID|invalid_api_key/.test(body)) return new AiError("key", `${who} não aceitou a chave.`);
+  // A NVIDIA responde 403 "Authorization failed" para chave que não existe.
+  if (status === 401 || (provider === "nvidia" && status === 403) || /API_KEY_INVALID|invalid_api_key/.test(body)) return new AiError("key", `${who} não aceitou a chave.`);
   if (status === 403) return new AiError("permission", `A chave ${of} não tem permissão para isto.`);
   if (status === 404) return new AiError("model", `${who} não oferece este modelo para a sua conta.`);
   if (status === 408 || status === 504) return timedOut(provider);

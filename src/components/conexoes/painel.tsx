@@ -60,12 +60,13 @@ function Resumo({ conexoes: { keys, capCents, spentTodayMicroUsd } }: { conexoes
 const aproximado = (usd: number) =>
   usd < 0.01 ? cost(usd) : dolar(Math.round(usd * 100) / 100);
 
-function modelosLigados(tarefa: Task, keys: Connections["keys"]) {
+/** Os do catálogo e, na NVIDIA, os que a pessoa escreveu e estão na ordem. */
+function modelosLigados(tarefa: Task, { keys, chains }: Connections) {
   return Object.fromEntries(
     PROVIDERS.filter((provedor) => keys[provedor]).map((provedor) => [
       CATALOG[provedor].name,
       Object.fromEntries(
-        modelsOf(provedor, keys[provedor]).map((modelo) => [
+        [...new Map([...modelsOf(provedor, keys[provedor]), ...chains[tarefa].filter((escolha) => escolha.provider === provedor).map(({ model }) => model)].map((modelo) => [modelo.id, modelo])).values()].map((modelo) => [
           `${provedor}:${modelo.id}`,
           `${modelo.name}, ${keys[provedor]?.free || modelo.input + modelo.output === 0 ? "sem custo" : aproximado(typicalCost(tarefa, modelo))}`,
         ]),
@@ -134,27 +135,30 @@ export function Painel({
                   <div className="grid gap-8">
                     <Modelo
                       tarefa="extraction"
-                      rotulo="Ler currículo"
+                      rotulo="Ler currículo e ajustar a busca"
                       ajuda="Valor aproximado por currículo."
-                      grupos={modelosLigados("extraction", keys)}
+                      grupos={modelosLigados("extraction", conexoes)}
                       ordem={chains.extraction.map(codeOf)}
                       fora={fora}
+                      aberto={keys.nvidia !== null}
                     />
                     <Modelo
                       tarefa="triage"
                       rotulo="Dar nota a vagas e freelas"
                       ajuda="Valor aproximado a cada 100 anúncios."
-                      grupos={modelosLigados("triage", keys)}
+                      grupos={modelosLigados("triage", conexoes)}
                       ordem={chains.triage.map(codeOf)}
                       fora={fora}
+                      aberto={keys.nvidia !== null}
                     />
                     <Modelo
                       tarefa="material"
-                      rotulo="Escrever materiais"
+                      rotulo="Escrever currículo e proposta"
                       ajuda="Valor aproximado por texto."
-                      grupos={modelosLigados("material", keys)}
+                      grupos={modelosLigados("material", conexoes)}
                       ordem={chains.material.map(codeOf)}
                       fora={fora}
+                      aberto={keys.nvidia !== null}
                     />
                   </div>
                 </Grupo>

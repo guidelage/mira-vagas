@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import type { Total } from "@/lib/opportunities/stages";
 import { Numero } from "../affect/numero";
 import { botao } from "../botao";
-import { textoDoTotal } from "./rotulos";
+import { FaixaDeValor } from "./faixa";
 
 const DE_CADA_VEZ = 40;
 
@@ -14,7 +13,7 @@ export function Trilho<T>({
   nome,
   vazio,
   itens,
-  totais,
+  valores,
   filtrado,
   noCelular,
   recebe,
@@ -26,8 +25,8 @@ export function Trilho<T>({
   /** O que aparece enquanto não há nada. */
   vazio: string;
   itens: readonly T[];
-  /** Uma linha por moeda. */
-  totais: readonly Total[];
+  /** Quanto costumam pagar, uma linha por moeda. */
+  valores: readonly string[];
   filtrado: boolean;
   /** No celular aparece um trilho por vez. */
   noCelular: boolean;
@@ -66,8 +65,10 @@ export function Trilho<T>({
           </span>
         </h2>
         <ul className="mt-1 text-meta text-tinta-2">
-          {totais.map((total) => (
-            <li key={total.currency + total.period}>{textoDoTotal(total)}</li>
+          {valores.map((texto) => (
+            <li key={texto}>
+              <FaixaDeValor texto={texto} />
+            </li>
           ))}
         </ul>
       </div>

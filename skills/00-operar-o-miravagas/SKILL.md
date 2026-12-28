@@ -13,7 +13,7 @@ Cada perfil tem as próprias vagas, freelas, fatos e materiais. Um não usa o qu
 
 - **MCP:** as ferramentas têm os nomes usados aqui, como `list_opportunities`.
 - **HTTP:** `GET /api/v1` devolve o mapa, com o endereço e os campos de cada operação. Toda chamada leva `Authorization: Bearer mira_…`.
-- Chave de consulta lê tudo e informa custo. Chave de trabalho também coleta, pede nota e rascunho, guarda anúncio e move na Esteira.
+- Chave de consulta lê tudo e informa custo. Chave de trabalho também coleta, pede nota e rascunho, guarda anúncio, move na Esteira e arquiva (`archive_opportunity`), só quando a pessoa pedir.
 
 ## Antes de agir
 

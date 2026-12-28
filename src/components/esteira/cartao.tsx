@@ -5,6 +5,8 @@ import type { DragEvent } from "react";
 
 export const idDoCartao = (id: string) => `cartao-${id}`;
 
+/** Não é etapa: divide o menu com elas. */
+const ARQUIVAR = "arquivar";
 const CONTROLE =
   "relative flex size-8 items-center justify-center rounded-segmento text-tinta-2 hover:bg-rebaixo hover:text-tinta max-mesa:size-11 pointer-coarse:size-11";
 
@@ -24,6 +26,7 @@ export function Cartao<E extends string>({
   naoMovido,
   aoAbrir,
   aoMover,
+  aoArquivar,
   aoArrastar,
 }: {
   id: string;
@@ -42,6 +45,7 @@ export function Cartao<E extends string>({
   naoMovido: boolean;
   aoAbrir: () => void;
   aoMover: (etapa: E) => void;
+  aoArquivar: () => void;
   /** `false` quando solta, dentro ou fora de um trilho. */
   aoArrastar: (arrastando: boolean) => void;
 }) {
@@ -87,14 +91,14 @@ export function Cartao<E extends string>({
         </span>
         <span className="-mr-2 flex flex-none transition-opacity duration-120 mesa:pointer-fine:opacity-0 mesa:pointer-fine:group-focus-within:opacity-100 mesa:pointer-fine:group-hover:opacity-100">
           <span
-            title="Escolher a etapa"
+            title="Mudar de etapa ou arquivar"
             className={`${CONTROLE} has-focus-visible:outline-2 has-focus-visible:outline-acao`}
           >
             <Ellipsis size={16} />
             <select
               value={etapa}
-              aria-label={`Etapa de ${titulo}`}
-              onChange={(evento) => aoMover(evento.target.value as E)}
+              aria-label={`Etapa de ${titulo}, ou arquivar`}
+              onChange={(evento) => (evento.target.value === ARQUIVAR ? aoArquivar() : aoMover(evento.target.value as E))}
               className="seletor absolute inset-0 size-full min-w-0 cursor-pointer overflow-hidden opacity-0"
             >
               {etapas.map(({ valor, nome }) => (
@@ -102,6 +106,8 @@ export function Cartao<E extends string>({
                   {nome}
                 </option>
               ))}
+              <hr />
+              <option value={ARQUIVAR}>Arquivar</option>
             </select>
           </span>
           {seguinte && (

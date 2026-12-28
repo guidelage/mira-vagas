@@ -1,30 +1,28 @@
 import type { Db } from "../db/client.ts";
-import { blocker, loadBlocklist } from "./blocklist.ts";
 import { inFocus } from "./focus.ts";
+import { loadScreen } from "./screen.ts";
 import { STAGES, type BoardItem, type BoardStage } from "./stages.ts";
 import { loadFacts, toOpportunity, withDetails } from "./today.ts";
 
 export async function loadBoard(db: Db, profileId: string): Promise<BoardItem[]> {
-  const [blocklist, facts, rows] = await Promise.all([
-    loadBlocklist(db),
+  const [screen, facts, rows] = await Promise.all([
+    loadScreen(db, profileId),
     loadFacts(db, profileId),
-    db.opportunity.findMany({ where: { ...inFocus(profileId), stage: { in: [...STAGES] } }, include: withDetails }),
+    db.opportunity.findMany({ where: { ...inFocus(profileId), archivedAt: null, stage: { in: [...STAGES] } }, include: withDetails }),
   ]);
-  const blocked = blocker(blocklist);
-  return rows
-    .filter((row) => !blocked(row))
-    .map((row) => ({ ...toOpportunity(row, facts), stage: row.stage as BoardStage, since: row.stageChangedAt.toISOString() }));
+  return screen(rows)
+    .shown.map((row) => ({ ...toOpportunity(row, facts), stage: row.stage as BoardStage, since: row.stageChangedAt.toISOString() }));
 }
 
 /**
  * A pessoa move para onde quiser. `since` só vem ao desfazer, para a oportunidade
- * voltar com os dias parados que tinha.
+ * voltar com os dias parados que tinha. Mover o que estava arquivado é voltar a acompanhar.
  */
 export async function moveTo(db: Db, id: string, stage: unknown, since: unknown = null): Promise<void> {
   const target = STAGES.find((option) => option === stage);
   const stageChangedAt = since === null ? new Date() : new Date(String(since));
   if (!target || !(stageChangedAt.getTime() <= Date.now())) throw new TypeError("Etapa ou data inválida.");
-  await db.opportunity.update({ where: { id }, data: { stage: target, stageChangedAt } });
+  await db.opportunity.update({ where: { id }, data: { stage: target, stageChangedAt, archivedAt: null } });
 }
 
 /**

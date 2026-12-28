@@ -203,6 +203,8 @@ export function extremeSamples(): ProfileSeed[] {
   const undecided = AUDIT_ADS.filter((ad) => !ad.stage);
   const many: AdSeed[] = Array.from({ length: 300 }, (_, i) => ({
     ...(undecided[i % undecided.length] as AdSeed),
+    // Sem isto, seriam o mesmo anúncio repetido no dia, e só o primeiro apareceria.
+    company: `Empresa fictícia ${i + 1}`,
     score: i % 25 === 0 ? null : Math.round(50 + 45 * Math.sin(i * 1.7) * Math.cos(i * 0.31)),
   }));
   many[1] = { score: 100, title: "Coordenação Nacional de Auditoria Interna, Controles, Riscos e Conformidade Regulatória", company: "Companhia Intermunicipal de Desenvolvimento e Saneamento do Vale", location: "São José do Vale do Rio Preto", engagement: "Contrato temporário com possibilidade de efetivação", pay: [1284500.75, "BRL"], source: "Vagas.com", hours: 700, asks: ["Experiência comprovada em empresas de capital aberto com atuação internacional", "https://example.com/um-endereco-muito-longo-sem-nenhum-espaco-para-quebrar"], redFlags: ["O anúncio pede pagamento de uma taxa de inscrição antes da entrevista"] };

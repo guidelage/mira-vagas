@@ -54,7 +54,7 @@ export interface Opportunity {
   verdict: Verdict | null;
 }
 
-/** Material pronto que só sai depois de a pessoa revisar. */
+/** Currículo ou proposta que só sai depois de a pessoa revisar. */
 export interface PendingReview {
   id: string;
   opportunityId: string;
@@ -73,6 +73,9 @@ export interface TodayOpportunity extends Opportunity {
 
 export interface Today {
   opportunities: TodayOpportunity[];
+  /** Guardadas e fora da lista: por uma regra do perfil, e por serem antigas demais. */
+  refused: number;
+  old: number;
   pending: PendingReview[];
   /** O perfil diz onde a pessoa mora? E, se não diz, o que o currículo sugere. */
   place: { known: boolean; suggestion: string | null };

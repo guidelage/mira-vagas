@@ -1,3 +1,6 @@
+import { money } from "@/lib/format";
+import { LEVEL_NAMES, type LearnedRule } from "@/lib/profiles/learned";
+import type { FeedbackReason } from "@/lib/opportunities/types";
 import type { Currency, FactCategory, Focus, Regime, WorkMode } from "@/lib/profiles/types";
 
 /** Capítulos do prontuário, na ordem em que se lê um currículo. */
@@ -50,3 +53,41 @@ export const SIMBOLOS: Record<Currency, string> = { BRL: "R$", USD: "US$", EUR: 
 
 /** O botão "Adicionar fato", que está sempre na tela e recebe o foco de quem some. */
 export const ADICIONAR = "adicionar-fato";
+
+/** Por que não serviu. O banco guarda o código; o texto pode mudar sem quebrar os Evals. */
+export const MOTIVOS: Record<FeedbackReason, string> = {
+  out_of_area: "Fora da minha área",
+  low_pay: "Valor baixo",
+  location: "Local não serve",
+  seniority: "Senioridade errada",
+  scam: "Parece golpe",
+};
+
+/** Diz o que a pessoa procura e o termo esconderia. Só vale tirando os dois juntos. */
+export function textoDoConflito(conflitos: readonly string[], busca: readonly string[]): string {
+  const nomes = new Intl.ListFormat("pt-BR").format(conflitos.map((termo) => `"${termo}"`));
+  const vazia = conflitos.length === busca.length ? " A busca fica sem nenhum termo, e a coleta para até você pôr outro." : "";
+  return `${conflitos.length === 1 ? "Conflita com um termo da sua busca" : "Conflita com termos da sua busca"}: ${nomes}. Para bloquear, ${conflitos.length === 1 ? "ele precisa" : "eles precisam"} sair dela.${vazia}`;
+}
+export const TIRAR_E_BLOQUEAR = "Remover da busca e bloquear termo";
+
+/** A regra em uma frase curta, igual na folha da vaga e no perfil. */
+export function textoDaRegra(regra: LearnedRule): string {
+  switch (regra.kind) {
+    case "term":
+      return `sem cargos com "${regra.value}"`;
+    case "level":
+      return `sem vagas de nível ${LEVEL_NAMES[regra.value]}`;
+    case "place":
+      return `sem trabalho em ${regra.value}`;
+    case "remote":
+      return "só trabalho remoto";
+    case "company":
+      return `${regra.value} na lista negra`;
+    case "floor":
+      return `mínimo de ${money({ amount: regra.floor.cents / 100, currency: regra.floor.currency })} por ${{ month: "mês", hour: "hora", total: "projeto" }[regra.floor.period]}`;
+  }
+}
+
+/** Até quantos dias de publicada uma vaga ainda interessa. */
+export const IDADES = { none: "Sem limite", d7: "7 dias", d14: "14 dias", d30: "30 dias" };

@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE } from "@/lib/access/session";
 import { PROVIDERS, type Provider } from "@/lib/ai/catalog";
-import { connectEndpoint, connectKey, removeKey, saveCap, saveChain, saveFree, testConnection } from "@/lib/ai/connections";
+import { addTypedModel, connectEndpoint, connectKey, removeKey, saveCap, saveChain, saveFree, testConnection } from "@/lib/ai/connections";
 import { createAgentKey, removeAgentKey } from "@/lib/api/keys";
 import { importSkills, removeImported } from "@/lib/api/skills";
 import { removeRedditAccess, saveRedditAccess } from "@/lib/collectors/access";
@@ -50,6 +50,11 @@ export async function saveFreeAction(name: string, free: boolean): Promise<void>
 export async function saveChainAction(task: string, models: string[]): Promise<void> {
   await saveChain(db, text(task), models);
   refresh();
+}
+
+/** Um modelo que a pessoa escreveu, no fim da ordem. */
+export async function addModelAction(task: string, input: unknown): Promise<FormResult> {
+  return submit(() => addTypedModel(db, text(task), input));
 }
 
 export async function saveCapAction(input: unknown): Promise<FormResult> {

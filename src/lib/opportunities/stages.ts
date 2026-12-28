@@ -1,5 +1,5 @@
 import type { Stage } from "../../generated/prisma/enums.ts";
-import type { Currency, Opportunity, PayPeriod } from "./types.ts";
+import type { Currency, Opportunity, PayPeriod, Track } from "./types.ts";
 
 /** Os trilhos da Esteira, em ordem. O que foi descartado ("dismissed") não aparece nela. */
 export const STAGES = ["found", "triaged", "material_ready", "sent", "interview", "closed"] as const satisfies readonly Stage[];
@@ -40,29 +40,46 @@ export function railOf(items: readonly BoardItem[], stage: BoardStage): BoardIte
   return items.filter((item) => item.stage === stage).sort(order);
 }
 
-export interface Total {
+export interface Measure {
+  /** Salário de várias vagas nunca se soma: a pessoa vai ficar com uma. Projeto se soma, porque dá para fazer vários. */
+  kind: "average" | "sum" | "range";
+  track: Track;
   currency: Currency;
   period: PayPeriod;
-  /** Soma. Valor por hora não se soma: aqui fica o menor. */
+  /** Média, soma ou, na faixa, o menor. */
   amount: number;
-  /** Só no valor por hora: o maior. */
+  /** O maior. `null` se é igual ao resto. */
   upTo: number | null;
 }
 
 const CURRENCIES: readonly Currency[] = ["BRL", "USD", "EUR"];
 const PERIODS: readonly PayPeriod[] = ["month", "total", "year", "hour"];
+/** Com menos valores que isto, e menos da metade do trilho, a média não representa ninguém. */
+const ENOUGH = 3;
 
-/** Uma linha por moeda e período. Moedas nunca se somam, nem salário mensal com projeto fechado. */
-export function totals(items: readonly Pick<Opportunity, "pay">[]): Total[] {
-  return CURRENCIES.flatMap((currency) =>
-    PERIODS.flatMap((period): Total[] => {
-      const amounts = items.flatMap(({ pay }) => (pay?.currency === currency && pay.period === period ? pay.amount : []));
-      if (amounts.length === 0) return [];
-      if (period !== "hour") return [{ currency, period, amount: cents(amounts.reduce((sum, amount) => sum + amount, 0)), upTo: null }];
-      const [least, most] = [Math.min(...amounts), Math.max(...amounts)];
-      return [{ currency, period, amount: least, upTo: most > least ? most : null }];
-    }),
-  );
+/**
+ * O que os valores de um trilho dizem, do grupo mais comum para o mais raro. Moeda e período
+ * nunca se misturam, nem vaga com freela. `gigs` diz que a pessoa está vendo só freelas: aí
+ * projetos fechados viram soma. Lista vazia = pouca vaga informa o valor.
+ */
+export function measures(items: readonly Pick<Opportunity, "pay" | "track">[], { gigs = false } = {}): Measure[] {
+  return (["job", "gig"] as const)
+    .flatMap((track) => {
+      const own = items.filter((item) => item.track === track);
+      return CURRENCIES.flatMap((currency) =>
+        PERIODS.flatMap((period) => {
+          const amounts = own.flatMap(({ pay }) => (pay?.currency === currency && pay.period === period ? pay.amount : []));
+          const kind: Measure["kind"] = period === "hour" ? "range" : track === "gig" && gigs && period === "total" ? "sum" : "average";
+          if (amounts.length === 0 || (kind === "average" && amounts.length < ENOUGH && amounts.length * 2 < own.length)) return [];
+          const sum = amounts.reduce((total, amount) => total + amount, 0);
+          const [least, most] = [Math.min(...amounts), Math.max(...amounts)];
+          const amount = kind === "range" ? least : kind === "sum" ? cents(sum) : Math.round(sum / amounts.length);
+          return { kind, track, currency, period, amount: least === most && kind !== "sum" ? least : amount, upTo: kind !== "sum" && most > least ? most : null, count: amounts.length };
+        }),
+      );
+    })
+    .sort((a, b) => b.count - a.count)
+    .map(({ kind, track, currency, period, amount, upTo }) => ({ kind, track, currency, period, amount, upTo }));
 }
 
 const cents = (amount: number) => Math.round(amount * 100) / 100;

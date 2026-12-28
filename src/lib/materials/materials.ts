@@ -152,7 +152,7 @@ export function beginMaterial(db: Db, opportunityId: string, kind: MaterialKind,
   };
 }
 
-/** Escreve, confere a lista negra de texto, grava e leva a oportunidade para Material pronto. */
+/** Escreve, confere a lista negra de texto, grava e leva a oportunidade para Pronta para enviar. */
 export async function writeMaterial(db: Db, opportunityId: string, kind: MaterialKind, wanted: Channel | null, deps: Deps = {}): Promise<string> {
   const row = await db.opportunity.findUniqueOrThrow({ where: { id: opportunityId } });
   const [profile, writing] = await Promise.all([loadRecord(db, row.profileId), loadWriting(db)]);

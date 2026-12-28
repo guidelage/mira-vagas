@@ -7,14 +7,14 @@ import { factRefs } from "../materials/ground.ts";
 import { parseLines, review, type FactRef } from "../materials/lines.ts";
 import { factText, toFact } from "../profiles/facts.ts";
 import type { WorkMode } from "../profiles/types.ts";
-import { blocker, loadBlocklist } from "./blocklist.ts";
 import { inFocus } from "./focus.ts";
 import { reachOf } from "./reach.ts";
+import { loadScreen, payOf, SCREENED } from "./screen.ts";
 import type { Evidence, Opportunity, PendingReview, Today, Verdict } from "./types.ts";
 
 /** Vagas mostra o que ainda pede decisão. Depois disso, a oportunidade é da Esteira. */
 const undecided = (profileId: string) =>
-  ({ ...inFocus(profileId), stage: { in: ["found", "triaged"] } }) satisfies Prisma.OpportunityWhereInput;
+  ({ ...inFocus(profileId), archivedAt: null, stage: { in: ["found", "triaged"] } }) satisfies Prisma.OpportunityWhereInput;
 
 export const withDetails = {
   feedback: true,
@@ -26,9 +26,9 @@ type OpportunityRow = Prisma.OpportunityGetPayload<{ include: typeof withDetails
 type MaterialRow = Prisma.GeneratedMaterialGetPayload<{ include: { opportunity: true } }>;
 
 export async function loadToday(db: Db, profileId: string): Promise<Today> {
-  const [profile, blocklist, facts, opportunities, materials] = await Promise.all([
+  const [profile, screen, facts, opportunities, materials] = await Promise.all([
     loadPlace(db, profileId),
-    loadBlocklist(db),
+    loadScreen(db, profileId),
     loadFacts(db, profileId),
     db.opportunity.findMany({ where: undecided(profileId), include: withDetails, orderBy: { publishedAt: "desc" } }),
     db.generatedMaterial.findMany({
@@ -37,16 +37,20 @@ export async function loadToday(db: Db, profileId: string): Promise<Today> {
         status: "draft",
         kind: { in: ["resume", "proposal"] },
         // Se a pessoa já enviou por conta própria, o rascunho não espera mais por ela.
-        opportunity: { ...inFocus(profileId), stage: { in: ["found", "triaged", "material_ready"] } },
+        opportunity: { ...inFocus(profileId), archivedAt: null, stage: { in: ["found", "triaged", "material_ready"] } },
       },
       include: { opportunity: true },
       orderBy: { updatedAt: "desc" },
     }),
   ]);
-  const blocked = blocker(blocklist);
+  const { shown, refused, old } = screen(opportunities);
+  // A lista já não mostra o que está fora do alcance, então a conta também não.
+  const reachable = (rows: typeof opportunities) => rows.filter((row) => reachOf(profile, row) !== "away").length;
   return {
-    opportunities: opportunities.filter((row) => !blocked(row)).map((row) => ({ ...toOpportunity(row, facts), reach: reachOf(profile, row) })),
-    pending: materials.flatMap((row) => (row.opportunity && !blocked(row.opportunity) ? toPending(row, row.opportunity, facts) : [])),
+    refused: reachable(refused),
+    old: reachable(old),
+    opportunities: shown.map((row) => ({ ...toOpportunity(row, facts), reach: reachOf(profile, row) })),
+    pending: materials.flatMap((row) => (row.opportunity && screen([row.opportunity]).shown.length > 0 ? toPending(row, row.opportunity, facts) : [])),
     place: { known: profile.location !== null, suggestion: profile.location === null ? suggestPlace(profile.baseResume) : null },
     acceptsRemote: profile.workModes.length === 0 || profile.workModes.includes("remote"),
   };
@@ -59,13 +63,12 @@ async function loadPlace(db: Db, id: string) {
 
 /** A contagem da barra lateral. Segue a mesma regra da lista para os dois números baterem. */
 export async function countAboveCutoff(db: Db, { id, cutoff }: { id: string; cutoff: number }): Promise<number> {
-  const [profile, blocklist, rows] = await Promise.all([
+  const [profile, screen, rows] = await Promise.all([
     loadPlace(db, id),
-    loadBlocklist(db),
-    db.opportunity.findMany({ where: { ...undecided(id), score: { gte: cutoff } }, select: { company: true, url: true, location: true, engagement: true } }),
+    loadScreen(db, id),
+    db.opportunity.findMany({ where: { ...undecided(id), score: { gte: cutoff } }, select: SCREENED }),
   ]);
-  const blocked = blocker(blocklist);
-  return rows.filter((row) => !blocked(row) && reachOf(profile, row) !== "away").length;
+  return screen(rows).shown.filter((row) => reachOf(profile, row) !== "away").length;
 }
 
 /** `ref` só em fato confirmado: é ele que pode sustentar uma frase. */
@@ -92,10 +95,7 @@ export function toOpportunity(row: OpportunityRow, facts: FactIndex): Opportunit
     company: row.company,
     location: row.location ?? "Local não informado",
     engagement: row.engagement ?? "não informado",
-    pay:
-      row.payCents !== null && row.payCurrency && row.payPeriod
-        ? { amount: row.payCents / 100, currency: row.payCurrency, period: row.payPeriod }
-        : null,
+    pay: payOf(row),
     source: row.source,
     url: row.url,
     publishedAt: row.publishedAt.toISOString(),

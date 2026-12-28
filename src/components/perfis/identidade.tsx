@@ -3,11 +3,14 @@
 import { useId, useState, type ReactNode } from "react";
 import { saveProfileAction } from "@/app/(app)/perfis/actions";
 import { money } from "@/lib/format";
+import type { Vote } from "@/lib/opportunities/feedback";
 import type { Amount, Currency, ProfileRecord, Section } from "@/lib/profiles/types";
 import { BotaoIcone, Campo, Formulario, Marcacoes, Seletor, useEdicao } from "../formulario";
 import { Ativar } from "./ativar";
 import { Foco } from "./foco";
-import { MODALIDADES, MOEDAS, SIMBOLOS, VINCULOS } from "./rotulos";
+import { BotaoAjustar } from "./ajustar";
+import { Aprendido } from "./aprendido";
+import { IDADES, MODALIDADES, MOEDAS, SIMBOLOS, VINCULOS } from "./rotulos";
 
 /** Uma parte do prontuário: lê-se primeiro e corrige-se onde está. */
 export function Parte({
@@ -176,7 +179,7 @@ function Lista({ rotulo, itens, vazio }: { rotulo: string; itens: readonly strin
   );
 }
 
-export function Identidade({ perfil, ativo }: { perfil: ProfileRecord; ativo: boolean }) {
+export function Identidade({ perfil, ativo, votos, temIA }: { perfil: ProfileRecord; ativo: boolean; votos: readonly Vote[]; temIA: boolean }) {
   return (
     <div className="grid gap-6">
       <Parte
@@ -190,6 +193,7 @@ export function Identidade({ perfil, ativo }: { perfil: ProfileRecord; ativo: bo
         <p className="mt-1 text-tinta-2 wrap-anywhere">{perfil.headline ?? <Falta>Sem descrição</Falta>}</p>
         <Foco perfil={perfil} />
         <Ativar perfil={perfil} ativo={ativo} />
+        <BotaoAjustar perfilId={perfil.id} perfil={perfil} temIA={temIA} />
       </Parte>
 
       <div className="border-t border-linha pt-4">
@@ -205,7 +209,7 @@ export function Identidade({ perfil, ativo }: { perfil: ProfileRecord; ativo: bo
         </Parte>
       </div>
 
-      <div className="border-t border-linha pt-4">
+      <div id="busca" className="scroll-mt-4 border-t border-linha pt-4">
         <Parte
           perfil={perfil}
           secao="search"
@@ -231,6 +235,9 @@ export function Identidade({ perfil, ativo }: { perfil: ProfileRecord; ativo: bo
                 ajuda="O que você não aceita de jeito nenhum. Um por linha."
                 itens={perfil.dealbreakers}
               />
+              <Campo nome="maxAge" rotulo="Publicadas há no máximo" ajuda="O que passar disto não entra na coleta nem gasta IA.">
+                {(atributos) => <Seletor {...atributos} opcoes={IDADES} defaultValue={perfil.maxAgeDays === null ? "none" : `d${perfil.maxAgeDays}`} />}
+              </Campo>
             </>
           }
         >
@@ -240,8 +247,14 @@ export function Identidade({ perfil, ativo }: { perfil: ProfileRecord; ativo: bo
             <p className="wrap-anywhere">{perfil.skills.join(", ") || <Falta>Nenhuma habilidade</Falta>}</p>
           </div>
           <Lista rotulo="O que descarta" itens={perfil.dealbreakers} vazio="Nada definido" />
+          <div className="mt-4">
+            <h4 className="text-meta text-tinta-3">Publicadas há no máximo</h4>
+            <p>{perfil.maxAgeDays === null ? "Sem limite" : `${perfil.maxAgeDays} dias`}</p>
+          </div>
         </Parte>
       </div>
+
+      <Aprendido perfil={perfil} votos={votos} />
     </div>
   );
 }

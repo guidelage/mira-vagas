@@ -2,10 +2,10 @@
 
 import { ArrowUp, Plus, X } from "lucide-react";
 import { useId, useOptimistic, useRef, useState, useTransition } from "react";
-import { saveChainAction } from "@/app/(app)/conexoes/actions";
+import { addModelAction, saveChainAction } from "@/app/(app)/conexoes/actions";
 import type { Task } from "@/lib/ai/catalog";
 import { botao } from "../botao";
-import { BotaoIcone, Seletor } from "../formulario";
+import { BotaoIcone, Campo, Formulario, Seletor, useEdicao } from "../formulario";
 
 type Grupos = Record<string, Record<string, string>>;
 
@@ -41,6 +41,7 @@ export function Modelo({
   grupos,
   ordem: salva,
   fora = {},
+  aberto = false,
 }: {
   tarefa: Task;
   rotulo: string;
@@ -50,12 +51,15 @@ export function Modelo({
   ordem: readonly string[];
   /** Quem está sem cota, e em quanto tempo volta. */
   fora?: Readonly<Record<string, string>>;
+  /** A NVIDIA está ligada: dá para escrever o nome de um modelo que não está na lista. */
+  aberto?: boolean;
 }) {
   const id = useId();
   const [ordem, mostrar] = useOptimistic(salva);
   const [falhou, setFalhou] = useState(false);
   const [aviso, setAviso] = useState("");
   const [, iniciar] = useTransition();
+  const { aberta: escrevendo, abrir: escrever, fechar: pararDeEscrever, refBotao: botaoOutro } = useEdicao();
   const caixa = useRef<HTMLFieldSetElement>(null);
   const nome = (codigo: string) => (Object.values(grupos).find((modelos) => codigo in modelos)?.[codigo] ?? codigo).replace(/, [^,]*$/, "");
 
@@ -122,7 +126,22 @@ export function Modelo({
           })}
         </ol>
       )}
-      {ordem.length > 0 && ordem.length < 6 && (
+      {escrevendo && (
+        <Formulario
+          rotulo={`Outro modelo da NVIDIA para ${rotulo.toLowerCase()}`}
+          gravar={(dados) => addModelAction(tarefa, dados)}
+          aoGravar={pararDeEscrever}
+          aoCancelar={pararDeEscrever}
+          textoGravar="Pôr na ordem"
+          variante="linha"
+          className="mt-3 max-w-140"
+        >
+          <Campo nome="model" rotulo="Nome do modelo na NVIDIA" ajuda="Como aparece em build.nvidia.com/models, com a barra. Ex.: qwen/qwen4-35b-a3b">
+            {(atributos) => <input {...atributos} required autoComplete="off" autoCapitalize="off" spellCheck={false} className="campo font-mono" />}
+          </Campo>
+        </Formulario>
+      )}
+      {ordem.length > 0 && ordem.length < 6 && !escrevendo && (
         <div className="mt-1 -ml-2 flex flex-wrap gap-x-2">
           {proximos(grupos, ordem).map(({ rotulo, codigo }) => (
             <button key={rotulo} type="button" onClick={() => gravar([...ordem, codigo], `${nome(codigo)} entrou como reserva.`)} className={botao("fantasma")}>
@@ -130,6 +149,12 @@ export function Modelo({
               {rotulo}
             </button>
           ))}
+          {aberto && (
+            <button ref={botaoOutro} type="button" onClick={escrever} className={botao("fantasma")}>
+              <Plus size={16} />
+              Digitar outro modelo
+            </button>
+          )}
         </div>
       )}
       <p role="status" className="sr-only">

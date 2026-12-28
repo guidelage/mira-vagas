@@ -6,14 +6,15 @@ import type { Rate } from "@/lib/evals/calibration";
 import { age, integer, longDate, payRate, percent } from "@/lib/format";
 import { SHOWN, type Waiting } from "@/lib/home";
 import { materialHref } from "@/lib/materials/types";
-import { isStalled, STAGES, totals, type BoardItem } from "@/lib/opportunities/stages";
+import { isStalled, STAGES, type BoardItem } from "@/lib/opportunities/stages";
 import type { ProfileSummary } from "@/lib/profiles/types";
 import type { Radar } from "@/lib/radar";
 import { CaixaDeDecisoes, type Decisao } from "../affect/decisoes";
 import { Numero } from "../affect/numero";
 import { Passos, type Passo } from "../affect/passos";
 import { botao } from "../botao";
-import { ETAPAS, textoDoTotal } from "../esteira/rotulos";
+import { FaixaDeValor } from "../esteira/faixa";
+import { ETAPAS, resumoDosValores } from "../esteira/rotulos";
 import { Moldura } from "../moldura";
 import { Cabecalho } from "./cabecalho";
 
@@ -35,20 +36,21 @@ function Painel({ titulo, link, children }: { titulo: string; link?: { href: str
   );
 }
 
-/** As seis etapas em uma faixa só: quantas em cada uma, quanto vale em cada moeda e, na barra, a parte de cada uma no todo. */
-function Funil({ itens, agora }: { itens: readonly BoardItem[]; agora: string }) {
+/** As seis etapas em uma faixa só: quantas em cada uma, quanto costumam pagar e, na barra, a parte de cada uma no todo. */
+function Funil({ itens, perfil, agora }: { itens: readonly BoardItem[]; perfil: ProfileSummary; agora: string }) {
   const porEtapa = STAGES.map((etapa) => ({ etapa, nela: itens.filter(({ stage }) => stage === etapa) }));
   const maior = Math.max(1, ...porEtapa.map(({ nela }) => nela.length));
   return (
     <section aria-label="Esteira" className="rounded-folha bg-superficie p-2 shadow-contorno">
       <ol className="grid mesa:grid-cols-6">
         {porEtapa.map(({ etapa, nela }) => {
-          const totais = totals(nela);
+          const valores = resumoDosValores(nela, perfil.cutoff, perfil.focus === "gig");
           const paradas = nela.filter((item) => isStalled(item, agora)).length;
           return (
             <li key={etapa} className="min-w-0 border-linha max-mesa:not-first:border-t mesa:not-first:border-l">
               <Link href="/esteira" className="grid h-full grid-cols-[minmax(0,1fr)] content-start rounded-segmento p-2 transition-[background-color] duration-120 hover:bg-acao-suave max-mesa:grid-cols-[minmax(0,1fr)_auto] max-mesa:items-center max-mesa:gap-x-4 larga:p-4">
-                <span className="text-meta text-tinta-2">{ETAPAS[etapa].nome}</span>
+                {/* No tablet um dos nomes ocupa duas linhas: todos reservam as duas, e os números ficam na mesma altura. */}
+                <span className="text-meta text-tinta-2 mesa:min-h-[2lh] larga:min-h-0">{ETAPAS[etapa].nome}</span>
                 <span className="text-folha max-mesa:row-span-2 max-mesa:text-nota mesa:mt-1">
                   <Numero>{integer(nela.length)}</Numero>
                 </span>
@@ -56,14 +58,11 @@ function Funil({ itens, agora }: { itens: readonly BoardItem[]; agora: string })
                   <span className="block h-full rounded-pilula bg-tinta" style={{ width: `${(nela.length / maior) * 100}%` }} />
                 </span>
                 <span className="text-meta text-tinta-3 mesa:mt-3">
-                  {totais.length === 0
-                    ? nela.length > 0 && "sem valor"
-                    : totais.slice(0, 2).map((total) => (
-                        <span key={total.currency + total.period} className="block max-mesa:not-first:hidden">
-                          {textoDoTotal(total)}
-                        </span>
-                      ))}
-                  {totais.length > 2 && <span className="block max-mesa:hidden">e mais {totais.length - 2}</span>}
+                  {valores.slice(0, 2).map((texto) => (
+                    <span key={texto} className="block max-mesa:not-first:hidden">
+                      <FaixaDeValor texto={texto} />
+                    </span>
+                  ))}
                 </span>
                 {paradas > 0 && (
                   <span className="mt-1 flex items-center gap-1 text-meta text-alerta max-mesa:hidden">
@@ -98,7 +97,7 @@ function paraConferir({ drafts, facts }: Waiting, perfil: ProfileSummary, agora:
           Icone: CircleDashed,
           urgente: true,
           titulo: vezes(facts, "fato para confirmar", "fatos para confirmar"),
-          motivo: "Vieram do currículo. Só o que você confirma entra nos materiais.",
+          motivo: "Vieram do currículo. Só o que você confirma entra no currículo e na proposta.",
           acao: abrir(`/perfis/${perfil.id}#banco-de-fatos`, "Conferir", "fatos do currículo"),
         }]
       : []),
@@ -275,7 +274,7 @@ export function TelaHoje({ perfil, itens, esperando, acima, fontes, precisao, ra
       />
       <div className="area area-rola flex-1 mesa:min-h-0 mesa:overflow-y-auto">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2 p-2">
-          {itens.length > 0 && <Funil itens={itens} agora={agora} />}
+          {itens.length > 0 && <Funil itens={itens} perfil={perfil} agora={agora} />}
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-2 larga:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
             {novo && falta ? <Falta passos={passos} /> : espera}
             <div className={`grid grid-cols-[minmax(0,1fr)] gap-2 ${falta ? "mesa:max-larga:grid-cols-2 mesa:max-larga:items-start" : ""}`}>

@@ -1,6 +1,6 @@
 import { Currency, FactCategory } from "../../generated/prisma/enums.ts";
 import { endsBeforeStart, parseMonth } from "./period.ts";
-import { FOCUSES, REGIMES, WORK_MODES, type Focus } from "./types.ts";
+import { FOCUSES, MAX_AGES, REGIMES, WORK_MODES, type Focus } from "./types.ts";
 
 /*
  * O que chega dos formulários. Cada leitor devolve o valor pronto para o banco ou
@@ -148,7 +148,11 @@ export function parseTerms(input: unknown, focus: Focus) {
 
 export function parseSearch(input: unknown) {
   const form = readForm(input);
+  const { maxAge } = (input ?? {}) as Record<string, unknown>;
+  // Quem não manda o campo, como a API de antes, não muda o que está guardado.
+  const age = maxAge === undefined ? {} : { maxAgeDays: maxAge === "none" ? null : Number(form.option("maxAge", MAX_AGES.map((days) => `d${days}`)).slice(1)) };
   return form.done({
+    ...age,
     searchQueries: form.list("searchQueries", 60, true),
     skills: form.list("skills", 60, true),
     // Só por linha: a frase que descarta costuma ter vírgula.

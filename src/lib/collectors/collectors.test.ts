@@ -5,6 +5,7 @@ import type { NormalizedOpportunity, Order } from "../../../services/collectors/
 import type { Db } from "../db/client.ts";
 import { memoryDb } from "../db/testing.ts";
 import { saveBlocklist } from "../opportunities/blocklist.ts";
+import { learn } from "../opportunities/learning.ts";
 import { createProfile, saveSection } from "../profiles/profiles.ts";
 import { hasRedditAccess, loadRedditAccess, removeRedditAccess, saveRedditAccess } from "./access.ts";
 import { collect, INTERRUPTED, NothingToSearch } from "./collect.ts";
@@ -53,7 +54,7 @@ const titles = async (profileId: string) => (await db.opportunity.findMany({ whe
 const runOf = (profileId: string, collector: string) => db.collectorRun.findFirstOrThrow({ where: { profileId, collector }, orderBy: { startedAt: "desc" } });
 
 const script = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
-const order: Order = { source: "gupy", access: null, search: { tracks: ["job"], queries: ["x"], skills: [], regimes: [], workModes: [], location: null, known: [] } };
+const order: Order = { source: "gupy", access: null, search: { tracks: ["job"], queries: ["x"], skills: [], regimes: [], workModes: [], location: null, maxAgeDays: 30, refusals: { terms: [], levels: [], places: [], floors: [] }, known: [] } };
 
 test("processo que trava é encerrado, o que já veio fica, e ele nunca vê o segredo do MiraVagas", async () => {
   process.env.MIRA_SECRET = "nao-pode-vazar";
@@ -109,6 +110,28 @@ test("o mesmo anúncio entra uma vez: endereço, empresa e título, ou texto igu
   await collectWith(id, { gupy: report([first]), vagas: report([{ ...anonymous, url: "https://a.example/copia-2" }]) }, orders);
   assert.equal((await titles(id)).length, 2);
   assert.ok(orders[0]?.search.known.includes(first.url), "o coletor recebe o que já foi lido");
+});
+
+test("a fonte repetiu o anúncio no mesmo dia: entra um só, nesta coleta e na próxima", async () => {
+  const id = await newProfile("Mesmo dia");
+  const pay = { cents: 189_400, currency: "BRL" as const, period: "month" as const };
+  const twin = (n: number, extra = {}) => ad({ title: "Auxiliar, Restaurante", company: null, url: `https://a.example/gemeo-${n}`, description: `Texto um pouco diferente ${n}`, pay, publishedAt: NOW.toISOString(), ...extra });
+  await collectWith(id, { riovagas: report([twin(1), twin(2), twin(3, { pay: { ...pay, cents: 200_000 } }), twin(4, { publishedAt: new Date(NOW.getTime() - 2 * DAY).toISOString() })]) });
+  assert.equal((await titles(id)).length, 3);
+  await collectWith(id, { riovagas: report([twin(5)]), vagas: report([twin(6)]) });
+  assert.equal((await titles(id)).length, 4, "outra fonte pode ser outro anunciante");
+});
+
+test("a regra do 👎 e a idade máxima vão para o coletor, e o que cai nela não é guardado", async () => {
+  const id = await newProfile("Aprende");
+  await collectWith(id, { gupy: report([ad({ title: "Auxiliar Administrativo" })]) });
+  const taught = await db.opportunity.findFirstOrThrow({ where: { profileId: id } });
+  await learn(db, taught.id, { terms: "auxiliar administrativo" });
+  await saveSection(db, id, "search", { searchQueries: "Analista de RH", maxAge: "d7" });
+  const orders: Order[] = [];
+  await collectWith(id, { gupy: report([ad({ title: "Auxiliar Administrativa" }), ad({ title: "Analista de RH" })]) }, orders);
+  assert.deepEqual([orders[0]?.search.refusals.terms, orders[0]?.search.maxAgeDays], [["auxiliar administrativo"], 7]);
+  assert.deepEqual((await titles(id)).sort(), ["Analista de RH", "Auxiliar Administrativo"]);
 });
 
 test("lista negra e a trava de 90 dias por empresa", async () => {

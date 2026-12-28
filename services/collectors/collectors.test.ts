@@ -18,11 +18,11 @@ import type { Access, Line, NormalizedOpportunity, Search } from "./types.ts";
 const NOW = new Date("2026-12-27T15:00:00Z");
 const HR: Search = {
   tracks: ["job"], queries: ["Analista de Recursos Humanos"], skills: ["eSocial", "Excel"], regimes: ["employee"],
-  workModes: ["onsite", "hybrid"], location: "Niterói, RJ", known: [],
+  workModes: ["onsite", "hybrid"], location: "Niterói, RJ", maxAgeDays: 30, refusals: { terms: [], levels: [], places: [], floors: [] }, known: [],
 };
 const DEV: Search = {
   tracks: ["job", "gig"], queries: ["Automação com n8n", "Desenvolvedor Full Stack"], skills: ["TypeScript", "PostgreSQL", "Playwright"],
-  regimes: [], workModes: ["remote"], location: "Curitiba, PR", known: [],
+  regimes: [], workModes: ["remote"], location: "Curitiba, PR", maxAgeDays: 30, refusals: { terms: [], levels: [], places: [], floors: [] }, known: [],
 };
 
 const noSleep = async () => {};
@@ -128,6 +128,13 @@ test("filtro do perfil: vínculo, modalidade, lugar, idade e país", () => {
   assert.ok(!passes({ publishedAt: "2026-11-01T12:00:00Z" }));
   assert.ok(!passes({ deadline: "2026-12-20T12:00:00Z" }));
   assert.ok(!passes({ url: "javascript:alert(1)" }));
+
+  // Sem limite, a antiga entra; com sete dias, a de oito fica de fora.
+  const aged = (maxAgeDays: number | null, days: number) => profileFilter({ ...HR, maxAgeDays }, NOW)({ ...ad, publishedAt: new Date(NOW.getTime() - days * 86_400_000).toISOString() });
+  assert.deepEqual([aged(null, 200), aged(7, 6), aged(7, 8), aged(14, 8)], [true, true, false, true]);
+  const taught = profileFilter({ ...HR, refusals: { terms: ["folha"], levels: ["internship"], places: ["Niterói"], floors: [{ cents: 200_000, currency: "BRL", period: "month" }] } }, NOW);
+  assert.ok(taught(ad));
+  for (const change of [{ title: "Analista de RH, Folha" }, { title: "Estágio em RH" }, { place: "Niterói, RJ" }, { pay: { cents: 189_400, currency: "BRL" as const, period: "month" as const } }]) assert.ok(!taught({ ...ad, ...change }), JSON.stringify(change));
 
   const remote = { ...ad, title: "Full Stack Developer", place: null, regime: null, workMode: "remote" as const };
   const dev = profileFilter(DEV, NOW);

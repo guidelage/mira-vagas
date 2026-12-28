@@ -345,13 +345,41 @@
     }
     .gaveta[open] { @starting-style { transform: translateX(calc(100% + 8px)); } }
   }
+  /* pergunta curta que precisa de resposta: no meio da tela, e embaixo no celular */
+  .dialogo {
+    width: calc(100% - 32px);
+    max-width: 28rem;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    border: 0;
+    border-radius: var(--radius-janela);
+    background: var(--elevado);
+    color: var(--tinta);
+    box-shadow: var(--sombra-alta);
+    outline: none;
+    overflow-y: auto;
+    opacity: 0;
+    transform: scale(0.97);
+    transition: transform 140ms var(--ease-saida), opacity 140ms var(--ease-saida), display 140ms allow-discrete, overlay 140ms allow-discrete;
+  }
+  .dialogo[open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: 180ms;
+    @starting-style { opacity: 0; transform: scale(0.97); }
+  }
+  @media (width < 48rem) {
+    .dialogo { margin-bottom: max(16px, env(safe-area-inset-bottom)); }
+  }
   /* o véu separa a gaveta da lista sem escondê-la */
-  .gaveta::backdrop {
+  .gaveta::backdrop,
+  .dialogo::backdrop {
     background: var(--veu);
     opacity: 0;
     transition: opacity 200ms ease-out, display 200ms allow-discrete, overlay 200ms allow-discrete;
   }
-  .gaveta[open]::backdrop {
+  .gaveta[open]::backdrop,
+  .dialogo[open]::backdrop {
     opacity: 1;
     @starting-style { opacity: 0; }
   }
@@ -411,6 +439,7 @@
   }
   /* o que abre por cima troca o deslize por um esmaecer curto */
   .gaveta,
+  .dialogo,
   .menu-flutuante,
   .folha-movel {
     transform: none !important;

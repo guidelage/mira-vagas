@@ -7,7 +7,8 @@ import type { CollectorPlugin, NormalizedOpportunity } from "../types.ts";
 const HOME = "https://riovagas.com.br";
 const API = `${HOME}/wp-json/wp/v2/posts`;
 const PER_PAGE = "40";
-const DAYS = 30;
+/** Sem limite no perfil, a API ainda precisa de um começo. */
+const DAYS = 90;
 
 interface Post {
   link?: string;
@@ -22,7 +23,7 @@ export const riovagas: CollectorPlugin = {
     await each(
       portalQueries(search),
       async (query) => {
-        for (const ad of await readQuery(http, query, now)) await push(ad);
+        for (const ad of await readQuery(http, query, now, search.maxAgeDays ?? DAYS)) await push(ad);
       },
       warn,
       2,
@@ -31,8 +32,8 @@ export const riovagas: CollectorPlugin = {
 };
 
 /** A API do site traz o anúncio inteiro. Se ela sair do ar ou fechar, a página de busca ainda dá o resumo. */
-async function readQuery(http: Http, query: string, now: Date): Promise<NormalizedOpportunity[]> {
-  const after = new Date(now.getTime() - DAYS * 86_400_000).toISOString().slice(0, 19);
+async function readQuery(http: Http, query: string, now: Date, days: number): Promise<NormalizedOpportunity[]> {
+  const after = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 19);
   const params = new URLSearchParams({ search: query, per_page: PER_PAGE, after, _fields: "date,link,title,content" });
   try {
     const posts = await http.json<Post[]>(`${API}?${params}`);
