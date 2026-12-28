@@ -26,7 +26,7 @@ export default async function Conexoes() {
     listAgentKeys(db),
     listImported(db),
   ]);
-  const host = (await headers()).get("host") ?? "localhost:3000";
+  const host = (await headers()).get("host") ?? "localhost:3001";
   const porta = /:\d+$/.exec(host)?.[0] ?? "";
   const { host: escuta, addresses, problem } = planServer(process.env.NODE_ENV === "production" ? "start" : "dev");
   // O agente costuma rodar no mesmo computador que o MiraVagas.

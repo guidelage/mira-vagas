@@ -20,7 +20,7 @@ try {
 
 const NEXT = "node_modules/next/dist/bin/next";
 const mode = process.argv[2] === "start" ? "start" : "dev";
-const port = process.env.PORT?.trim() || "3000";
+const port = process.env.PORT?.trim() || "3001";
 
 function run(...args: string[]) {
   const { status } = spawnSync(process.execPath, args, { stdio: "inherit" });

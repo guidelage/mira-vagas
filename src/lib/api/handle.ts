@@ -70,7 +70,7 @@ function safeDecode(text: string): string {
 }
 
 /** O endereço por onde o agente chegou, para o mapa servir de qualquer aparelho. */
-const baseOf = (request: Request) => `${request.headers.get("x-forwarded-proto")?.split(",")[0] ?? "http"}://${request.headers.get("host") ?? "localhost:3000"}`;
+const baseOf = (request: Request) => `${request.headers.get("x-forwarded-proto")?.split(",")[0] ?? "http"}://${request.headers.get("host") ?? "localhost:3001"}`;
 
 export const handleApi = (request: Request, deps: ApiDeps): Promise<Response> =>
   guarded(request, deps, async (context) => {

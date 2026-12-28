@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Abra `http://localhost:3000`, ligue uma chave de IA em Conexões e solte seu currículo em PDF em Perfis. O MiraVagas lê, separa os fatos e monta a busca. Você confere e aprova.
+Abra `http://localhost:3001`, ligue uma chave de IA em Conexões e solte seu currículo em PDF em Perfis. O MiraVagas lê, separa os fatos e monta a busca. Você confere e aprova.
 
 Prefere ser guiado? `npm run setup` faz a instalação e oferece perfis de exemplo e o acesso pelo celular. Para o uso diário, `npm start` é mais leve que `npm run dev`; na primeira vez ele compila, o que leva cerca de um minuto.
 
@@ -60,7 +60,7 @@ O endereço para abrir no celular aparece no terminal. Sem senha, o MiraVagas s�
 Em Conexões, crie uma chave e cole no terminal o comando que aparece:
 
 ```bash
-claude mcp add --transport http miravagas http://localhost:3000/api/mcp --header "Authorization: Bearer mira_..."
+claude mcp add --transport http miravagas http://localhost:3001/api/mcp --header "Authorization: Bearer mira_..."
 ```
 
 Depois é só pedir: "roda o radar e me diz o que vale a pena hoje".
