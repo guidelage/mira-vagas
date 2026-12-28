@@ -1,0 +1,354 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/*
+ * Os padrões do Tailwind são zerados de propósito: sem eles, bg-gray-100 ou
+ * text-lg nem existem, e só sobra o que está no DESIGN.md.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-fundo: var(--fundo);
+  --color-superficie: var(--superficie);
+  --color-rebaixo: var(--rebaixo);
+  --color-elevado: var(--elevado);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+  --color-linha: var(--linha);
+  --color-linha-forte: var(--linha-forte);
+  --color-linha-campo: var(--linha-campo);
+  --color-acao: var(--acao);
+  --color-acao-forte: var(--acao-forte);
+  --color-acao-suave: var(--acao-suave);
+  --color-acao-texto: var(--acao-texto);
+  --color-ok: var(--ok);
+  --color-ok-suave: var(--ok-suave);
+  --color-alerta: var(--alerta);
+  --color-alerta-suave: var(--alerta-suave);
+  --color-erro: var(--erro);
+  --color-erro-suave: var(--erro-suave);
+
+  --shadow-*: initial;
+  --shadow-alta: var(--sombra-alta);
+
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono Variable", ui-monospace, monospace;
+
+  /* escala 1,25 a partir de 15px; em rem para respeitar o zoom de texto */
+  --text-*: initial;
+  --text-legenda: 0.75rem; /* 12 */
+  --text-legenda--line-height: 1.3;
+  --text-meta: 0.8125rem; /* 13 */
+  --text-meta--line-height: 1.5;
+  --text-corpo: 0.9375rem; /* 15 */
+  --text-corpo--line-height: 1.5;
+  --text-secao: 1.1875rem; /* 19 */
+  --text-secao--line-height: 1.3;
+  --text-secao--letter-spacing: -0.015em;
+  --text-secao--font-weight: 600;
+  --text-nota: 1.4375rem; /* 23 */
+  --text-nota--line-height: 1.5rem;
+  --text-nota--letter-spacing: -0.02em;
+  --text-nota--font-weight: 600;
+  --text-folha: 1.8125rem; /* 29 */
+  --text-folha--line-height: 1.15;
+  --text-folha--letter-spacing: -0.022em;
+  --text-folha--font-weight: 600;
+  --text-tela: 2.3125rem; /* 37 */
+  --text-tela--line-height: 1.1;
+  --text-tela--letter-spacing: -0.032em;
+  --text-tela--font-weight: 600;
+  --text-numero: 2.875rem; /* 46: um por tela */
+  --text-numero--line-height: 1.1;
+  --text-numero--letter-spacing: -0.03em;
+  --text-numero--font-weight: 600;
+
+  --radius-*: initial;
+  --radius-segmento: 6px; /* 8 do trilho menos 2 de recuo */
+  --radius-controle: 8px;
+  --radius-folha: 12px;
+  --radius-pilula: 999px;
+
+  /* mesa: duas colunas e barra lateral. larga: a barra pode abrir. */
+  --breakpoint-*: initial;
+  --breakpoint-mesa: 50rem;
+  --breakpoint-larga: 68.75rem;
+
+  --ease-*: initial;
+  --ease-saida: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Janela baixa: a barra lateral aperta os vãos para o menu caber. */
+@custom-variant baixa {
+  @media (max-height: 820px) {
+    @slot;
+  }
+}
+
+/* barra lateral recolhida: por falta de largura ou por escolha */
+@custom-variant recolhida {
+  @media (width < 68.75rem) {
+    @slot;
+  }
+  [data-barra="recolhida"] & {
+    @slot;
+  }
+}
+
+@layer base {
+  html {
+    background: var(--fundo);
+    color: var(--tinta);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--linha-forte) transparent;
+  }
+  body {
+    font-size: var(--text-corpo);
+    line-height: 1.5;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, label:has(input), summary { cursor: pointer; }
+  :focus-visible {
+    outline: 2px solid var(--acao);
+    outline-offset: 2px;
+  }
+  ::selection { background: var(--acao-suave); color: var(--tinta); }
+  .lucide { stroke-width: 1.5; flex: none; }
+}
+
+@layer components {
+  /*
+   * Índice da régua: um range nativo, invisível, por cima do desenho. O polegar
+   * de 16px e o recuo de 8px da escala fazem o centro dele cair no traço certo.
+   */
+  .indice-regua {
+    appearance: none;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .indice-regua::-webkit-slider-runnable-track { height: 100%; }
+  .indice-regua::-webkit-slider-thumb { appearance: none; width: 16px; height: 100%; }
+  .indice-regua::-moz-range-track { height: 100%; }
+  .indice-regua::-moz-range-thumb { width: 16px; height: 100%; border: 0; }
+
+  /* a agulha do corte: a porcentagem é da largura do desenho inteiro */
+  .agulha { transform-box: view-box; transition: transform 260ms var(--ease-saida); }
+  div:has(> .indice-regua:is(:active, :focus-visible)) .agulha { transition: none; }
+
+  /*
+   * Seletor. No computador a lista aberta segue os tokens (base-select); no
+   * celular, e onde não há suporte, abre o seletor do próprio sistema.
+   */
+  .seletor { appearance: none; }
+  .seletor option { background: var(--elevado); color: var(--tinta); }
+  @media (width < 50rem) {
+    .seletor, .campo { font-size: 1rem; } /* abaixo de 16px o iOS dá zoom */
+  }
+  @media (width >= 50rem) {
+    .seletor,
+    .seletor::picker(select) { appearance: base-select; }
+    .seletor::picker-icon { display: none; }
+    .seletor::picker(select) {
+      min-width: 13rem;
+      margin-top: 4px;
+      padding: 4px;
+      border: 1px solid var(--linha);
+      border-radius: 12px;
+      background: var(--elevado);
+      box-shadow: var(--sombra-alta);
+    }
+    .seletor option {
+      min-height: 40px;
+      padding: 0 8px;
+      border-radius: 8px;
+      font-size: var(--text-corpo);
+      font-weight: 400;
+    }
+    .seletor option:is(:hover, :focus-visible) { background: var(--rebaixo); outline: none; }
+    .seletor option:checked { font-weight: 600; }
+    .seletor option::checkmark { order: 1; margin-left: auto; color: var(--acao); }
+  }
+
+  /* Campo de texto. O de várias linhas cresce com o conteúdo, onde há suporte. */
+  .campo {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 8px;
+    border: 1px solid var(--linha-campo);
+    border-radius: 8px;
+    background: var(--superficie);
+  }
+  .campo[aria-invalid="true"] { border-color: var(--erro); }
+  select.campo { display: flex; align-items: center; }
+  textarea.campo { min-height: calc(3lh + 18px); padding-block: 8px; field-sizing: content; }
+  @media (width < 50rem) {
+    .campo { min-height: 44px; }
+  }
+
+  /*
+   * Linha do documento: um campo sem moldura que tem sempre a altura do texto. O
+   * texto repetido por baixo é o que estica a caixa, em qualquer navegador.
+   */
+  .linha-doc { display: grid; }
+  .linha-doc::after { content: attr(data-texto) " "; visibility: hidden; white-space: pre-wrap; }
+  .linha-doc::after,
+  .linha-doc > textarea {
+    grid-area: 1 / 1;
+    min-width: 0;
+    padding: 4px 8px;
+    font: inherit;
+    letter-spacing: inherit;
+    overflow-wrap: anywhere;
+  }
+  .linha-doc > textarea {
+    resize: none;
+    overflow: hidden;
+    border-radius: 6px;
+    background: transparent;
+    transition: background-color 120ms var(--ease-saida);
+  }
+  .linha-doc > textarea:not(:read-only):hover { background: var(--rebaixo); }
+  .linha-doc > textarea:focus-visible { background: var(--superficie); outline-offset: -1px; }
+  @media (width < 50rem) {
+    .linha-doc { font-size: max(1rem, 1em); }
+    .linha-doc::after,
+    .linha-doc > textarea { padding-block: 10px; }
+  }
+
+  /* rótulo que engrossa ao ser escolhido: guarda a largura do negrito, e o vizinho não anda */
+  .guarda-negrito::after {
+    content: attr(data-texto) / "";
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+  }
+
+  /* fila que rola de lado: o que passa da borda esmaece em 56px, onde fica a seta */
+  .fila {
+    --antes: 0px;
+    --depois: 0px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent calc(var(--antes) * 0.6), black var(--antes), black calc(100% - var(--depois)), transparent calc(100% - var(--depois) * 0.6));
+  }
+  .fila[data-antes] { --antes: 56px; }
+  .fila[data-depois] { --depois: 56px; }
+
+  /* menu que rola em janela baixa: a borda de baixo esmaece, e o recheio final deixa o último item inteiro */
+  .menu-lateral {
+    scrollbar-width: none;
+    mask-image: linear-gradient(to bottom, black calc(100% - 20px), transparent);
+  }
+
+  /* espera sem hora marcada: um traço que corre pelo trilho */
+  .andamento { animation: andamento 1.6s var(--ease-saida) infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .andamento { width: 100%; }
+  }
+
+  /* gaveta da direita: um dialog nativo. No celular ocupa a tela toda. */
+  .gaveta {
+    width: 100%;
+    max-width: 27.5rem;
+    height: 100dvh;
+    max-height: none;
+    margin: 0 0 0 auto;
+    border-left: 1px solid var(--linha);
+    background: var(--superficie);
+    color: var(--tinta);
+    box-shadow: var(--sombra-alta);
+    outline: none;
+    transform: translateX(100%);
+    /* sair é mais rápido que entrar, e pelo mesmo lado */
+    transition: transform 200ms var(--ease-saida), display 200ms allow-discrete, overlay 200ms allow-discrete;
+  }
+  .gaveta[open] {
+    transform: none;
+    transition-duration: 260ms;
+    @starting-style { transform: translateX(100%); }
+  }
+  /* o véu separa a gaveta da lista sem escondê-la */
+  .gaveta::backdrop {
+    background: var(--veu);
+    opacity: 0;
+    transition: opacity 200ms ease-out, display 200ms allow-discrete, overlay 200ms allow-discrete;
+  }
+  .gaveta[open]::backdrop {
+    opacity: 1;
+    @starting-style { opacity: 0; }
+  }
+  @media (width < 50rem) {
+    .gaveta {
+      max-width: none;
+      border-left: 0;
+      transform: translateY(100%);
+    }
+    .gaveta[open] { @starting-style { transform: translateY(100%); } }
+  }
+
+  /* celular: a folha entra pela direita, por cima da lista, e volta por onde veio */
+  @media (width < 50rem) {
+    .folha-movel { transition: transform 260ms var(--ease-saida), display 260ms allow-discrete; }
+    .folha-movel[data-folha="aberta"] { @starting-style { transform: translateX(100%); } }
+    .folha-movel[data-folha="fechada"] { display: none; transform: translateX(100%); transition-duration: 200ms; }
+    .atras-da-folha { visibility: hidden; transition: visibility 260ms; }
+  }
+
+  /* menu que nasce do botão "Mais" */
+  .menu-flutuante {
+    opacity: 0;
+    transform: scale(0.96);
+    transform-origin: calc(100% - 1.5rem) 100%;
+    transition: transform 140ms var(--ease-saida), opacity 140ms ease-out, display 140ms allow-discrete, overlay 140ms allow-discrete;
+  }
+  .menu-flutuante:popover-open {
+    opacity: 1;
+    transform: none;
+    transition-duration: 180ms;
+    @starting-style { opacity: 0; transform: scale(0.96); }
+  }
+
+  /* celular: a folha cobre a lista, então a página de trás não rola */
+  @media (width < 50rem) {
+    html:has([data-folha="aberta"]) { overflow: hidden; }
+  }
+}
+
+@keyframes andamento {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+[data-trocando-tema] *,
+[data-trocando-tema] ::before,
+[data-trocando-tema] ::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* o que abre por cima troca o deslize por um esmaecer curto */
+  .gaveta,
+  .menu-flutuante,
+  .folha-movel {
+    transform: none !important;
+    transition: opacity 160ms ease-out, display 160ms allow-discrete, overlay 160ms allow-discrete !important;
+  }
+  .gaveta:not([open]),
+  .folha-movel[data-folha="fechada"] { opacity: 0; }
+  .gaveta[open],
+  .folha-movel[data-folha="aberta"] { @starting-style { opacity: 0; } }
+}

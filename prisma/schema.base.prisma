@@ -1,0 +1,468 @@
+// Banco do MiraVagas: SQLite em dados/mira.db ou Postgres, conforme DATABASE_URL.
+//
+// Edite este arquivo. O schema.prisma sai dele, por scripts/db.ts, com o provider
+// certo. Aqui só entra o que os dois bancos fazem igual: sem lista nativa, e dinheiro
+// sempre em inteiro.
+//   *Cents     centavos, sempre junto de uma moeda. Moedas nunca se somam.
+//   *MicroUsd  milionésimos de dólar: uma triagem custa menos de um centavo.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  importFileExtension    = "ts"
+  generatedFileExtension = "ts"
+}
+
+// Os endereços ficam fora daqui: DATABASE_URL em execução (o pooler, no Supabase) e DIRECT_URL
+// para mexer nas tabelas. O Prisma 7 lê os dois em prisma.config.ts e recusa url e directUrl no schema.
+datasource db {
+  provider = "sqlite"
+}
+
+enum Track {
+  job
+  gig
+}
+
+/// O que o perfil procura. Os nomes de um lado só são os mesmos de Track.
+enum Focus {
+  both
+  job
+  gig
+}
+
+enum Currency {
+  BRL
+  USD
+  EUR
+}
+
+enum PayPeriod {
+  hour
+  month
+  year
+  total
+}
+
+/// Colunas da Esteira, mais "dismissed" para o que a pessoa descartou.
+enum Stage {
+  found
+  triaged
+  material_ready
+  sent
+  interview
+  closed
+  dismissed
+}
+
+enum FactCategory {
+  experience
+  education
+  certification
+  skill
+  project
+  result
+  preference
+}
+
+enum RunStatus {
+  running
+  ok
+  failed
+}
+
+/// Para que a chamada de LLM foi feita.
+enum LlmTask {
+  triage
+  extraction
+  /// Currículo sob medida, proposta e dossiê.
+  material
+  /// Gasto que um agente externo informou pela API.
+  agent
+  /// Só histórico: chamadas de antes de a Prospecção virar outro produto. Nada mais grava isto,
+  /// e as linhas ficam para a conta de custo não mudar.
+  outreach
+}
+
+enum Vote {
+  up
+  down
+}
+
+/// Código estável: o texto do botão pode mudar sem quebrar os Evals.
+enum FeedbackReason {
+  out_of_area
+  low_pay
+  location
+  seniority
+  scam
+}
+
+enum MaterialKind {
+  resume
+  proposal
+  dossier
+}
+
+enum MaterialStatus {
+  draft
+  approved
+  sent
+  discarded
+  failed
+}
+
+enum VisitKind {
+  open
+  click
+}
+
+enum Channel {
+  email
+  reddit_dm
+  upwork
+  whatsapp
+  portal
+}
+
+/// Um jeito de procurar trabalho. A mesma pessoa pode ter vários.
+model Profile {
+  id                 String    @id @default(cuid())
+  name               String
+  headline           String?
+  /// Esconde das telas e da coleta o que é do outro lado. Nada é apagado.
+  focus              Focus     @default(both)
+  /// Currículo base, em Markdown.
+  baseResume         String?
+  /// string[]
+  skills             Json      @default("[]")
+  /// Buscas que os coletores fazem por este perfil. string[]
+  searchQueries      Json      @default("[]")
+  /// O que derruba uma oportunidade sem discussão. string[]
+  dealbreakers       Json      @default("[]")
+  /// Códigos de REGIMES (lib/profiles/types.ts). Vazio = qualquer um. string[]
+  regimes            Json      @default("[]")
+  /// Códigos de WORK_MODES. Vazio = qualquer uma. string[]
+  workModes          Json      @default("[]")
+  /// Nome e contato que abrem o currículo e o dossiê. Nunca vão para a IA.
+  /// Vazio = o que o MiraVagas achou no currículo base.
+  fullName           String?
+  contact            String?
+  /// Onde aceita trabalhar. Só pesa em híbrido e presencial.
+  location           String?
+  /// Vale para anúncio que não diz a moeda e já vem escolhida nos valores.
+  defaultCurrency    Currency  @default(BRL)
+  salaryMinCents     Int?
+  salaryCurrency     Currency?
+  hourlyRateMinCents Int?
+  hourlyRateCurrency Currency?
+  /// Nota de corte da régua, de 0 a 100.
+  cutoff             Int       @default(70)
+  /// Criado pelo seed. A tela avisa que é exemplo, e só isto o seed apaga.
+  sample             Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  facts         FactBankItem[]
+  opportunities Opportunity[]
+  collectorRuns CollectorRun[]
+  triageLogs    TriageLog[]
+  materials     GeneratedMaterial[]
+
+  @@map("profiles")
+}
+
+/// Fato verificável. É a única fonte do que o currículo e a proposta afirmam.
+model FactBankItem {
+  id           String       @id @default(cuid())
+  profileId    String
+  category     FactCategory
+  /// O que o fato prova: "CRC ativo".
+  claim        String
+  /// A evidência: "CRC-SP, desde 2019".
+  detail       String
+  /// O número que a frase do currículo pode citar: "99,4% conciliado".
+  metric       String?
+  /// Onde aconteceu: empresa, cliente, escola ou órgão.
+  organization String?
+  /// "2019" ou "2019-03". Só o início = continua até hoje.
+  startedOn    String?
+  endedOn      String?
+  /// Onde conferir: endereço ou documento. Vazio = só a palavra da pessoa.
+  origin       String?
+  /// Quando a pessoa confirmou. Vazio = extraído e ainda não conferido.
+  verifiedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, category])
+  @@map("fact_bank_items")
+}
+
+/// Vaga ou freela, encontrada para um perfil. O mesmo anúncio pode existir em
+/// dois perfis, cada um com a sua nota, a sua etapa e o seu 👍/👎.
+model Opportunity {
+  id             String     @id @default(cuid())
+  profileId      String
+  collectorRunId String?
+  track          Track
+  title          String
+  company        String?
+  location       String?
+  /// Regime ou formato: "CLT, híbrido", "Contrato de 6 semanas".
+  engagement     String?
+  /// Texto do anúncio. É o que a triagem lê.
+  description    String?
+  /// Portal onde apareceu: "Gupy", "Reddit".
+  source         String
+  url            String?
+  /// Trava anti-duplicação 1: endereço sem rastreio (ver lib/opportunities/dedupe.ts).
+  canonicalUrl   String?
+  /// Trava anti-duplicação 2: empresa e título normalizados.
+  dedupeHash     String
+  payCents       Int?
+  payCurrency    Currency?
+  payPeriod      PayPeriod?
+  publishedAt    DateTime
+  deadline       DateTime?
+  collectedAt    DateTime   @default(now())
+
+  /// Resultado da última triagem que deu certo. O histórico fica em TriageLog.
+  score    Int?
+  /// { requirement, fact, factId? }[]; fact é null quando nada comprova.
+  evidence Json @default("[]")
+  /// string[]
+  redFlags Json @default("[]")
+
+  stage          Stage    @default(found)
+  /// Para contar os dias parados na Esteira.
+  stageChangedAt DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  /// A chamada que deu a nota atual. Uma chamada avalia vários anúncios.
+  scoredById     String?
+
+  profile      Profile             @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  collectorRun CollectorRun?       @relation(fields: [collectorRunId], references: [id], onDelete: SetNull)
+  scoredBy     TriageLog?          @relation("nota", fields: [scoredById], references: [id], onDelete: SetNull)
+  triageLogs   TriageLog[]
+  feedback     FeedbackEval?
+  materials    GeneratedMaterial[]
+
+  @@unique([profileId, canonicalUrl])
+  @@unique([profileId, dedupeHash])
+  @@index([profileId, stage, score])
+  @@index([collectorRunId])
+  @@index([scoredById])
+  @@map("opportunities")
+}
+
+/// Uma execução de um coletor em um portal. Zero tokens de LLM.
+model CollectorRun {
+  id         String    @id @default(cuid())
+  profileId  String
+  /// Plugin em services/collectors: "gupy", "reddit".
+  collector  String
+  /// Portal consultado: "Gupy", "Remote OK".
+  source     String
+  status     RunStatus @default(running)
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  /// Quantos anúncios foram lidos e quantos entraram.
+  found      Int       @default(0)
+  inserted   Int       @default(0)
+  /// Com "failed", por que não veio nada. Com "ok", o que faltou: coleta parcial.
+  error      String?
+
+  profile       Profile       @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  opportunities Opportunity[]
+
+  @@index([profileId, source, startedAt])
+  @@map("collector_runs")
+}
+
+/// Uma chamada de LLM: a nota de um lote de anúncios, a leitura de um currículo, um texto.
+/// Só cresce: sobrevive a oportunidade e perfil apagados para a conta de custo
+/// não mudar.
+model TriageLog {
+  id            String    @id @default(cuid())
+  task          LlmTask   @default(triage)
+  profileId     String?
+  opportunityId String?
+  provider      String
+  model         String
+  /// Versão do prompt, para comparar a precisão entre versões.
+  promptVersion String
+  status        RunStatus
+  /// Quantos anúncios foram avaliados na mesma chamada.
+  items         Int       @default(1)
+  /// Só quando a chamada avaliou um anúncio.
+  score         Int?
+  tokensIn      Int       @default(0)
+  tokensOut     Int       @default(0)
+  costMicroUsd  Int       @default(0)
+  latencyMs     Int?
+  error         String?
+  /// Esperas e novas tentativas dentro desta chamada.
+  retries        Int     @default(0)
+  /// "provedor:modelo" da primeira opção, quando esta chamada foi a reserva dela.
+  fallbackFrom   String?
+  /// Por que a primeira opção não atendeu: o código de Failure.
+  fallbackReason String?
+  /// Só em task "agent": o nome da chave que informou e o que ela fez.
+  agent         String?
+  note          String?
+  createdAt     DateTime  @default(now())
+
+  profile     Profile?       @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  opportunity Opportunity?   @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  feedback    FeedbackEval[]
+  scored      Opportunity[]  @relation("nota")
+
+  @@index([opportunityId, createdAt])
+  @@index([profileId, createdAt])
+  @@index([createdAt])
+  @@map("triage_logs")
+}
+
+/// 👍/👎 de uma oportunidade. Aponta para a triagem que a pessoa estava julgando.
+model FeedbackEval {
+  id            String          @id @default(cuid())
+  opportunityId String          @unique
+  triageLogId   String?
+  vote          Vote
+  /// Só no 👎, e só depois que a pessoa escolhe.
+  reason        FeedbackReason?
+  /// A nota que estava na tela na hora do voto.
+  score         Int?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  triageLog   TriageLog?  @relation(fields: [triageLogId], references: [id], onDelete: SetNull)
+
+  @@index([triageLogId])
+  @@map("feedback_evals")
+}
+
+/// Currículo, proposta ou dossiê. Cada geração é uma linha nova.
+model GeneratedMaterial {
+  id            String         @id @default(cuid())
+  profileId     String
+  opportunityId String?
+  kind          MaterialKind
+  channel       Channel?
+  /// Nasce rascunho: nada sai sem a pessoa aprovar.
+  status        MaterialStatus @default(draft)
+  /// O texto corrido, montado a partir de sentences.
+  content       String         @default("")
+  /// O documento, linha a linha, com os fatos que sustentam cada uma. Line[] (lib/materials/lines.ts)
+  sentences     Json           @default("[]")
+  /// Assunto do e-mail ou título do dossiê.
+  subject       String?
+  /// "pt" ou "en": a do anúncio.
+  language      String?
+  /// Perguntas para levar à conversa. { question, why }[]
+  questions     Json           @default("[]")
+  /// Calculado aqui, sem LLM.
+  atsScore      Int?
+  /// Endereço público do dossiê: /p/[slug]
+  slug          String?        @unique
+  /// Onde está no ar, na conta da Cloudflare da pessoa. Vazio = só neste computador.
+  publicUrl     String?
+  publishedAt   DateTime?
+  /// A página no ar conta visitas. Falso se a chave da Cloudflare não permite.
+  tracked       Boolean        @default(false)
+  provider      String?
+  model         String?
+  promptVersion String?
+  tokensIn      Int            @default(0)
+  tokensOut     Int            @default(0)
+  costMicroUsd  Int            @default(0)
+  latencyMs     Int?
+  error         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  approvedAt    DateTime?
+  sentAt        DateTime?
+
+  profile     Profile      @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  opportunity Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  visits      DossierVisit[]
+
+  @@index([profileId, status, updatedAt])
+  @@index([opportunityId])
+  @@map("generated_materials")
+}
+
+/// Uma abertura ou um clique no dossiê. Sem cookie, IP nem dado do navegador.
+model DossierVisit {
+  id         String    @id @default(cuid())
+  materialId String
+  kind       VisitKind
+  /// Sorteada a cada abertura e nunca guardada no aparelho: não reconhece quem volta.
+  session    String
+  /// O que foi clicado.
+  target     String?
+  at         DateTime  @default(now())
+  /// Chave do registro na Cloudflare, para não contar duas vezes.
+  externalId String?   @unique
+
+  material GeneratedMaterial @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([materialId, at])
+  @@map("dossier_visits")
+}
+
+/// O que a chave de um agente alcança.
+enum AgentLevel {
+  /// Só consulta.
+  read
+  /// Consulta e trabalha: coletar, dar nota, escrever rascunho, mover na Esteira.
+  work
+}
+
+/// Chave de API de um agente externo. A chave em si só aparece na criação.
+model AgentKey {
+  id         String     @id @default(cuid())
+  name       String
+  /// SHA-256 da chave. Ela é sorteada, então não precisa de um resumo lento.
+  hash       String     @unique
+  /// O começo da chave, para a pessoa reconhecer.
+  prefix     String
+  level      AgentLevel @default(work)
+  calls      Int        @default(0)
+  lastUsedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@map("agent_keys")
+}
+
+/// Configuração geral. Segredo (chave de API) fica cifrado em AES-256-GCM.
+model Setting {
+  key       String   @id
+  value     String
+  encrypted Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+/// Instruções para agentes trazidas do GitHub. As do MiraVagas ficam em skills/.
+model ImportedSkill {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  body        String
+  /// O endereço do arquivo no GitHub.
+  source      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("imported_skills")
+}

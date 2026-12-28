@@ -1,0 +1,37 @@
+# dependências e saída
+/node_modules
+/.next
+/out
+/coverage
+*.tsbuildinfo
+next-env.d.ts
+/src/generated
+# sai de prisma/schema.base.prisma
+/prisma/schema.prisma
+
+# dados e segredos: nunca vão para o repositório
+/dados
+.env*
+!.env.example
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.key
+*.pem
+*.bundle
+
+# temporários e saída de ferramentas
+/tmp
+/temp
+*.tmp
+*.bak
+/.vercel
+/test-results
+/playwright-report
+
+# sistema e editor
+.DS_Store
+Thumbs.db
+*.log
+.claude/settings.local.json

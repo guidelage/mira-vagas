@@ -1,0 +1,42 @@
+/*
+ * Tokens do MiraVagas. Lei: DESIGN.md, seção 2. Nenhum hex fora deste arquivo.
+ * Cada cor traz os dois temas em light-dark(claro, escuro). O tema segue o
+ * sistema; data-theme no <html> só existe quando a pessoa escolheu à mão.
+ */
+:root {
+  color-scheme: light dark;
+
+  --fundo: light-dark(#F3F5F4, #0F1211);
+  --superficie: light-dark(#FFFFFF, #171B1A);
+  --rebaixo: light-dark(#E9EDEB, #202524);
+  --elevado: light-dark(#FFFFFF, #262C2A);
+
+  --tinta: light-dark(#141817, #E8ECEA);
+  --tinta-2: light-dark(#46504C, #B1BAB6);
+  --tinta-3: light-dark(#616B67, #8D9793);
+
+  --linha: light-dark(#DEE3E0, #272D2B);
+  --linha-forte: light-dark(#C3CAC7, #3B4340);
+  --linha-campo: light-dark(#828C88, #6C7672);
+
+  --acao: light-dark(#0F5257, #8DBFC1);
+  --acao-forte: light-dark(#0A3D41, #A9D2D3);
+  --acao-suave: light-dark(#E1ECEC, #1B2F30);
+  --acao-texto: light-dark(#FFFFFF, #0B2224);
+
+  --ok: light-dark(#3F6620, #A3C07F);
+  --ok-suave: light-dark(#EAF0E2, #212A19);
+  --alerta: light-dark(#855200, #DDB06A);
+  --alerta-suave: light-dark(#F7EDDB, #2E2616);
+  --erro: light-dark(#A2342B, #E59A8F);
+  --erro-suave: light-dark(#F8E8E5, #331F1C);
+
+  /* atrás da gaveta: afasta a tela sem escondê-la */
+  --veu: light-dark(rgb(20 24 23 / 0.2), rgb(0 0 0 / 0.5));
+
+  /* só para o que flutua: menu, gaveta, item arrastado */
+  --sombra-alta: 0 8px 28px -8px light-dark(rgb(20 24 23 / 0.16), rgb(0 0 0 / 0.6));
+}
+
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }

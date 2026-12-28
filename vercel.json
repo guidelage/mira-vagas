@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "npm run build:nuvem",
+  "crons": [{ "path": "/api/cron/coletar", "schedule": "0 9 * * *" }]
+}

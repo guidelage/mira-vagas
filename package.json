@@ -1,0 +1,55 @@
+{
+  "name": "miravagas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Radar pessoal de vagas e freelas, com currículo sob medida e prova em cada frase, que roda no seu computador ou na nuvem e conversa com agentes de IA.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.ts",
+    "dev": "node scripts/servidor.ts dev",
+    "build": "node scripts/db.ts --gerar && next build",
+    "build:nuvem": "node scripts/db.ts --nuvem && next build",
+    "start": "node scripts/servidor.ts start",
+    "senha": "node scripts/senha.ts",
+    "db": "node scripts/db.ts",
+    "lint": "eslint .",
+    "types": "next typegen && tsc --noEmit",
+    "test": "node --test --test-timeout=60000 \"src/**/*.test.ts\" \"services/**/*.test.ts\" \"scripts/**/*.test.ts\"",
+    "db:migrate": "node scripts/db.ts --gerar && prisma migrate dev",
+    "db:seed": "node prisma/seed.ts",
+    "postinstall": "node scripts/db.ts --gerar"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/hanken-grotesk": "^6.0.0",
+    "@fontsource-variable/spline-sans-mono": "^6.0.0",
+    "@noble/hashes": "^2.5.1",
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "lucide-react": "^1.96.0",
+    "mammoth": "^1.13.1",
+    "next": "^16.5.3",
+    "pdfkit": "^0.21.0",
+    "prisma": "^7.10.1",
+    "react": "^19.1.10",
+    "react-dom": "^19.1.10",
+    "server-only": "^0.0.1",
+    "unpdf": "^3.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/pdfkit": "^0.17.7",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3"
+  }
+}
