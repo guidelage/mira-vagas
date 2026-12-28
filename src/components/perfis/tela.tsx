@@ -71,7 +71,7 @@ export function TelaNovoPerfil({
       resumo={total === 0 ? "Nenhum perfil cadastrado" : `${total} ${total === 1 ? "perfil cadastrado" : "perfis cadastrados"}`}
       agora={agora}
     >
-      <div className="grid max-w-160 gap-8 px-4 py-8 mesa:px-10">
+      <div className="grid max-w-160 gap-8 px-4 py-6 mesa:p-8 mesa:pt-6">
         <Importar leitor={leitor} />
         {!soImportar && <NovoPerfil primeiro={total === 0} />}
       </div>

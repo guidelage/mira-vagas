@@ -43,7 +43,7 @@ test("porta: com senha, só a entrada e os arquivos da tela abrem sem sessão", 
     assert.equal(open(visit(method, path)), "login", `${method} ${path}`);
     assert.equal(open(visit(method, path, session)), "pass", `${method} ${path}`);
   }
-  for (const [method, path] of [["GET", "/entrar"], ["POST", "/entrar/sessao"], ["GET", "/_next/static/a.js"], ["GET", "/icon.svg"], ["POST", "/p/joao-abc123/evento"], ["GET", "/api/v1"]] as const) {
+  for (const [method, path] of [["GET", "/entrar"], ["POST", "/entrar/sessao"], ["GET", "/_next/static/a.js"], ["GET", "/icon.svg"], ["GET", "/apple-icon.png"], ["GET", "/manifest.webmanifest"], ["GET", "/icones/miravagas-192.png"], ["POST", "/p/joao-abc123/evento"], ["GET", "/api/v1"]] as const) {
     assert.equal(open(visit(method, path)), "pass", `${method} ${path}`);
   }
 });

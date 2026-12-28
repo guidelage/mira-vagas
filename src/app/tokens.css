@@ -34,8 +34,15 @@
   /* atrás da gaveta: afasta a tela sem escondê-la */
   --veu: light-dark(rgb(20 24 23 / 0.2), rgb(0 0 0 / 0.5));
 
-  /* só para o que flutua: menu, gaveta, item arrastado */
-  --sombra-alta: 0 8px 28px -8px light-dark(rgb(20 24 23 / 0.16), rgb(0 0 0 / 0.6));
+  /* a calha da Esteira: o cartão, em --elevado, sai dela nos dois temas */
+  --calha: light-dark(var(--rebaixo), var(--superficie));
+
+  /* o que está parado se separa por um fio, desenhado por fora para não mudar a medida */
+  --contorno: 0 0 0 1px var(--linha);
+  --contorno-forte: 0 0 0 1px var(--linha-forte);
+
+  /* sombra só para o que flutua: menu, gaveta, aviso */
+  --sombra-alta: var(--contorno), 0 8px 28px -8px light-dark(rgb(20 24 23 / 0.16), rgb(0 0 0 / 0.6));
 }
 
 [data-theme="light"] { color-scheme: light; }

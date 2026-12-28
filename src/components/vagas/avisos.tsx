@@ -8,11 +8,11 @@ import type { Radar } from "@/lib/radar";
 import { botao } from "../botao";
 import type { Trabalho } from "../radar";
 
-const ENLACE = "inline-flex items-center font-semibold text-acao hover:text-acao-forte max-mesa:min-h-11";
+const ENLACE = "inline-flex items-center font-semibold text-acao underline underline-offset-3 max-mesa:min-h-11";
 
 function Aviso({ children, acao }: { children: ReactNode; acao: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-linha px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
       <p className="min-w-0 flex-1 basis-56 text-meta text-tinta-2">{children}</p>
       {acao}
     </div>

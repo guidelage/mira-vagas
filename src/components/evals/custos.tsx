@@ -58,7 +58,7 @@ function GastoDeHoje({ gasto, tetoCents }: { gasto: number; tetoCents: number })
         <Icone size={16} className="mt-0.5" />
         {estado}
       </p>
-      <Link href="/conexoes#teto" className="mt-2 inline-flex min-h-10 items-center font-semibold text-acao hover:text-acao-forte max-mesa:min-h-11">
+      <Link href="/conexoes#teto" className="mt-2 inline-flex min-h-10 items-center text-acao underline underline-offset-3 max-mesa:min-h-11">
         Mudar o teto
       </Link>
     </div>
@@ -128,7 +128,7 @@ function Extrato({ linhas }: { linhas: readonly UsageLine[] }) {
 
 function Chamadas({ chamadas, total }: { chamadas: readonly Call[]; total: number }) {
   return (
-    <section aria-labelledby="chamadas" className="@container border-t border-linha py-8">
+    <section aria-labelledby="chamadas" className="@container rounded-folha bg-superficie p-4 shadow-contorno mesa:p-6">
       <h2 id="chamadas" className="text-secao">
         Chamada por chamada
       </h2>
@@ -191,7 +191,7 @@ function Chamadas({ chamadas, total }: { chamadas: readonly Call[]; total: numbe
 function DeFora({ linhas }: { linhas: readonly AgentLine[] }) {
   const total = linhas.reduce((soma, { costMicroUsd }) => soma + costMicroUsd, 0);
   return (
-    <section aria-labelledby="agentes" className="@container border-t border-linha py-8">
+    <section aria-labelledby="agentes" className="@container rounded-folha bg-superficie p-4 shadow-contorno mesa:p-6">
       <h2 id="agentes" className="text-secao">
         Agentes de fora
       </h2>
@@ -247,7 +247,7 @@ export function Custos({
   const cobertas = linhas.reduce((soma, { covered }) => soma + covered, 0);
   return (
     <>
-      <section aria-labelledby="custos" className="border-t border-linha py-8">
+      <section aria-labelledby="custos" className="rounded-folha bg-superficie p-4 shadow-contorno mesa:p-6">
         <h2 id="custos" className="text-secao">
           Quanto a IA custou
         </h2>
@@ -255,7 +255,7 @@ export function Custos({
           Todos os perfis. Dado de exemplo não entra.
           {cobertas > 0 && ` Em ${integer(cobertas)} ${cobertas === 1 ? "chamada, a reserva assumiu" : "chamadas, a reserva assumiu"} o lugar da primeira IA.`}
         </p>
-        <div className="mt-6 grid gap-8 mesa:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] mesa:gap-12">
+        <div className="mt-6 grid gap-8 larga:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] larga:gap-12">
           <GastoDeHoje gasto={gasto} tetoCents={tetoCents} />
           {linhas.length > 0 ? (
             <Extrato linhas={linhas} />

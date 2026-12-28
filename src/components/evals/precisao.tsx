@@ -36,22 +36,22 @@ export function Precisao({ votados, semNota, corte }: { votados: readonly Judged
   const { above, below } = aroundCutoff(votados, corte);
   if (votados.length === 0) {
     return (
-      <section aria-labelledby="precisao" className="grid justify-items-start gap-4 py-8">
+      <section aria-labelledby="precisao" className="grid justify-items-start gap-4 rounded-folha bg-superficie p-4 shadow-contorno mesa:p-6">
         <h2 id="precisao" className="text-secao">
           Dá para confiar na nota?
         </h2>
         <p className="max-w-[66ch] text-tinta-2">
-          A resposta sai do seu retorno. Marque em Hoje o que foi boa e o que foi má recomendação, e aqui aparece a curva que
+          A resposta sai do seu retorno. Marque em Vagas o que foi boa e o que foi má recomendação, e aqui aparece a curva que
           compara a nota da IA com o que você achou.
         </p>
-        <Link href="/" className={botao("linha")}>
-          Ir para Hoje
+        <Link href="/vagas" className={botao("linha")}>
+          Ir para Vagas
         </Link>
       </section>
     );
   }
   return (
-    <section aria-labelledby="precisao" className="py-8">
+    <section aria-labelledby="precisao" className="rounded-folha bg-superficie p-4 shadow-contorno mesa:p-6">
       <h2 id="precisao" className="text-secao">
         Dá para confiar na nota?
       </h2>

@@ -10,7 +10,7 @@ import { botao } from "../botao";
 
 const CLASSE = botao("acao", "max-mesa:h-12 max-mesa:flex-1");
 
-/** O botão da decisão em Hoje e na Esteira. Um clique já começa a escrever e leva ao documento. */
+/** O botão da decisão em Vagas e na Esteira. Um clique já começa a escrever e leva ao documento. */
 export function GerarMaterial({ item: { id, track, materials } }: { item: Pick<Opportunity, "id" | "track" | "materials"> }) {
   const router = useRouter();
   const [falhou, setFalhou] = useState(false);

@@ -27,6 +27,6 @@ export interface Coluna {
 }
 
 export const LINHA = "border-b border-linha last:border-0";
-export const NOME = "py-2.5 pr-4 text-left font-semibold wrap-anywhere";
-export const TEXTO = "py-2.5 pr-4";
-export const NUMERO = "py-2.5 pr-4 text-right whitespace-nowrap last:pr-0";
+export const NOME = "py-3 pr-4 text-left font-semibold wrap-anywhere";
+export const TEXTO = "py-3 pr-4";
+export const NUMERO = "py-3 pr-4 text-right whitespace-nowrap last:pr-0";

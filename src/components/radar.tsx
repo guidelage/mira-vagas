@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { collectAction, scoreAction, stopAction } from "@/app/(app)/actions";
 import type { Outcome, Radar } from "@/lib/radar";
+import { Raios } from "./affect/pensando";
 import { botao } from "./botao";
 
 const INTERVALO = 2_500;
@@ -104,7 +105,7 @@ export function Coletar({ radar, variante }: { radar: Trabalho; variante: "acao"
       onClick={() => !preso && (dandoNota ? radar.parar() : radar.coletar())}
       className={botao(dandoNota ? "linha" : variante, "min-w-31 aria-disabled:cursor-default aria-disabled:opacity-60")}
     >
-      {dandoNota ? <Square size={16} /> : <RefreshCw size={16} />}
+      {dandoNota ? <Square size={16} /> : radar.fase === "collecting" ? <Raios /> : <RefreshCw size={16} />}
       {dandoNota ? (radar.parando ? "Parando" : "Parar") : radar.fase === "collecting" ? "Coletando" : "Coletar"}
     </button>
   );

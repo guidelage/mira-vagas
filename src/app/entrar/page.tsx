@@ -18,10 +18,10 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<R
   const { erro } = await searchParams;
   const recado = typeof erro === "string" ? ERROS[erro] : undefined;
   return (
-    <main className="grid min-h-dvh content-start px-4 pt-[18dvh] pb-10 mesa:pl-[max(2.5rem,calc(50vw-35rem))]">
-      <div className="w-full max-w-96">
+    <main className="grid min-h-dvh content-start justify-items-center bg-fundo px-4 pt-[8dvh] pb-8 mesa:content-center mesa:pt-8">
+      <div className="w-full max-w-104 rounded-janela bg-superficie p-6 shadow-contorno mesa:p-8">
         <Simbolo tamanho={40} />
-        <h1 className="mt-8 mb-2 text-folha mesa:text-tela">
+        <h1 className="mt-6 mb-2 text-folha">
           Entrar<span className="text-acao">.</span>
         </h1>
         <p className="text-tinta-2">{inCloud() ? "Este MiraVagas tem senha. É a MIRA_SENHA do projeto na Vercel." : "Este MiraVagas tem senha. É a que você criou no computador em que ele roda."}</p>
@@ -39,7 +39,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<R
               autoComplete="current-password"
               aria-invalid={recado ? true : undefined}
               aria-describedby={recado ? "erro" : undefined}
-              className="campo"
+              className="campo h-12 rounded-cartao! px-4!"
             />
             {recado && (
               <p id="erro" role="alert" className="mt-1 text-meta text-erro">
@@ -47,7 +47,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<R
               </p>
             )}
           </div>
-          <button type="submit" className={botao("acao")}>
+          <button type="submit" className={botao("acao", "h-12! rounded-cartao!")}>
             Entrar
           </button>
         </form>

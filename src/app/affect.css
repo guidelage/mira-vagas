@@ -1,0 +1,54 @@
+/*
+ * O movimento das peças de src/components/affect/, adaptadas do affectUI (MIT, Florian Höller).
+ * Só transform e opacity, com a saída rápida do MiraVagas. O globals.css para tudo isto em
+ * prefers-reduced-motion, e sem script cada peça já está no estado final.
+ */
+
+/* número que rola: cada algarismo é uma coluna de 0 a 9 */
+.numero { display: inline-flex; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.numero-trilho { display: inline-flex; line-height: 1.2; }
+.numero-trilho > span { height: 1.2em; white-space: pre; }
+.numero-coluna { display: block; overflow: hidden; }
+.numero-pilha { display: block; transition: transform 600ms var(--ease-saida); }
+.numero-pilha > span { display: block; height: 1.2em; line-height: 1.2; }
+@media (prefers-reduced-motion: no-preference) {
+  .numero-pilha { animation: numero-chega 700ms var(--ease-saida); }
+}
+@keyframes numero-chega { from { transform: translateY(0); } }
+
+/* o lugar do que vai chegar */
+.esqueleto {
+  display: block;
+  border-radius: var(--radius-marca);
+  background: var(--rebaixo) linear-gradient(100deg, transparent 35%, var(--superficie) 50%, transparent 65%) -50vw 0 / 150vw 100% repeat-x fixed;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .esqueleto { animation: esqueleto 2.2s linear infinite; }
+}
+@keyframes esqueleto { to { background-position: 100vw 0; } }
+
+/* trabalhando: oito raios que se apagam um depois do outro */
+.pensando-raios line { stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; opacity: 0.25; animation: raio 800ms linear infinite; }
+@keyframes raio { from { opacity: 1; } to { opacity: 0.2; } }
+.pensando-frase { display: inline-block; animation: chega 260ms var(--ease-saida); }
+
+@keyframes chega { from { opacity: 0; transform: translateY(6px); } }
+.revelar { display: inline-block; white-space: pre; animation: revelar 420ms var(--ease-saida) backwards; }
+@keyframes revelar { from { opacity: 0; transform: translateY(0.3em); } }
+
+.aviso { animation: aviso 260ms var(--ease-saida); }
+@keyframes aviso { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+
+/* menu preso ao botão que o abre; onde não há âncora, o navegador o centraliza */
+@supports (position-area: bottom) {
+  .menu-ancorado { inset: auto; margin-top: 4px; position-area: bottom span-right; position-try-fallbacks: flip-inline, flip-block; transform-origin: 1.5rem 0; }
+}
+
+/* a divisa entre a lista e a folha: 16px de alvo sobre o vão de 8 */
+.divisa { display: none; }
+@media (width >= 48rem) and (pointer: fine) {
+  .divisa { position: absolute; z-index: 5; top: 0; bottom: 8px; width: 16px; margin-left: -4px; display: grid; place-items: center; cursor: col-resize; touch-action: none; border-radius: var(--radius-marca); }
+  .divisa::after { content: ""; width: 4px; height: 32px; border-radius: 2px; background: var(--linha-campo); opacity: 0; transition: opacity 120ms ease-out, transform 180ms var(--ease-saida); }
+  .divisa:is(:hover, :focus-visible, [data-pega])::after { opacity: 1; }
+  .divisa[data-pega]::after { transform: scaleY(1.5); }
+}

@@ -74,7 +74,7 @@ function Historico({ fonte: { name, home, runs, last } }: { fonte: SourceHealth 
                   <th scope="row" className={NOME}>
                     {clock(run.startedAt)}
                   </th>
-                  <td className="py-2.5 pr-4 wrap-anywhere">
+                  <td className="py-3 pr-4 wrap-anywhere">
                     {tipo === "inteira" ? "Veio inteira" : tipo === "rodando" ? "Coletando" : `${ESTADO[tipo].texto}. ${run.problem ?? ""}`}
                   </td>
                   <td className={NUMERO}>{integer(run.found)}</td>
@@ -179,10 +179,10 @@ export function Fontes({
       <p role="status" className="sr-only">
         {trabalho.anuncio}
       </p>
-      <div className="relative flex-1 border-t border-linha bg-superficie mesa:min-h-0">
+      <div className="relative flex-1 area mesa:min-h-0">
         <Traco radar={trabalho} />
-        <div className="relative h-full mesa:overflow-y-auto">
-          <div className="@container max-w-300 px-4 py-4 mesa:px-10">
+        <div className="relative h-full p-2 mesa:pt-0 area-rola mesa:overflow-y-auto">
+          <div className="@container max-w-300 mesa:mt-2 rounded-folha bg-superficie p-4 shadow-contorno mesa:p-6">
             <div className={`${GRADE} sticky top-0 z-1 bg-superficie pt-2`}>
               <div className="@3xl:col-start-2">
                 <Horas agora={agora} />

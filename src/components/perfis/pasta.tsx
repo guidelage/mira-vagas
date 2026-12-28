@@ -47,7 +47,7 @@ export function Pasta({
         }
       />
       {perfis.length > 0 && <Abas perfis={perfis} ativo={ativo?.id} aberto={aberto?.id} />}
-      <div className="relative flex-1 border-t border-linha bg-superficie mesa:min-h-0 mesa:overflow-y-auto mesa:[container-type:size]">
+      <div className="relative flex-1 area area-rola mesa:min-h-0 mesa:overflow-y-auto mesa:[container-type:size]">
         {children}
       </div>
     </div>

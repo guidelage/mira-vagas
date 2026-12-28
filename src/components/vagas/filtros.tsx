@@ -39,7 +39,7 @@ function Escolha({ rotulo, valor, padrao, opcoes, aoMudar }: { rotulo: string; v
         aria-label={rotulo}
         value={valor}
         onChange={(evento) => aoMudar(evento.target.value)}
-        className={`seletor inline-flex h-8 max-w-full items-center truncate rounded-controle pr-7 pl-2 text-meta hover:bg-rebaixo max-mesa:h-11 ${valor === padrao ? "text-tinta-2" : "bg-acao-suave font-semibold text-acao"}`}
+        className={`seletor inline-flex h-8 max-w-full items-center truncate rounded-controle pr-7 pl-2 text-meta hover:bg-rebaixo max-mesa:h-11 pointer-coarse:h-11 ${valor === padrao ? "text-tinta-2" : "bg-acao-suave font-semibold text-acao"}`}
       >
         {Object.entries(opcoes).map(([codigo, texto]) => (
           <option key={codigo} value={codigo}>
@@ -47,7 +47,7 @@ function Escolha({ rotulo, valor, padrao, opcoes, aoMudar }: { rotulo: string; v
           </option>
         ))}
       </select>
-      <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 text-tinta-3" />
+      <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-tinta-3" />
     </span>
   );
 }
@@ -62,7 +62,7 @@ export function Filtros({ hoje, filtro, aoMudar }: { hoje: Today; filtro: Filtro
       ? { mine: minha, remote: "Só remoto", all: "Todas as regiões" }
       : { mine: "Todas as regiões", remote: "Só remoto" };
   return (
-    <search className="block border-b border-linha px-4 py-2" aria-label="Filtrar a lista">
+    <search className="block px-4 pt-2" aria-label="Filtrar a lista">
       <div className="flex h-10 items-center gap-2 max-mesa:h-11">
         <label className="flex h-full min-w-0 flex-1 items-center gap-2 text-tinta-3 focus-within:text-tinta-2">
           <Search size={16} aria-hidden="true" className="flex-none" />

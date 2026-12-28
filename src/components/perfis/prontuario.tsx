@@ -77,12 +77,12 @@ export function Prontuario({
   agora: string;
 }) {
   return (
-    <div className="group/prontuario max-w-300 mesa:grid mesa:grid-cols-[minmax(19rem,3fr)_minmax(0,9fr)]">
+    <div className="group/prontuario grid max-w-300 grid-cols-[minmax(0,1fr)] gap-2 p-2 larga:grid-cols-[minmax(19rem,3fr)_minmax(0,9fr)]">
       {/* Presa pelo fim, com a altura da folha no mínimo: curta, fica parada; comprida, rola até o fim e para, sem corte. */}
-      <div className="px-4 py-6 mesa:sticky mesa:bottom-0 mesa:min-h-[100cqh] mesa:self-end mesa:pr-6 mesa:pl-10">
+      <div className="rounded-folha bg-superficie p-4 shadow-contorno mesa:p-6 larga:sticky larga:bottom-2 larga:min-h-[calc(100cqh-1rem)] larga:self-end">
         <Identidade perfil={perfil} ativo={ativo} />
       </div>
-      <div className="px-4 py-6 max-mesa:border-t max-mesa:border-linha mesa:min-h-[100cqh] mesa:border-l mesa:border-linha mesa:px-10">
+      <div className="rounded-folha bg-superficie p-4 shadow-contorno mesa:p-6 larga:min-h-[calc(100cqh-1rem)]">
         <div className="@container grid gap-12">
           <Fatos perfil={perfil} ativo={ativo} leitor={leitor} agora={agora} />
           <Curriculo perfil={perfil} />

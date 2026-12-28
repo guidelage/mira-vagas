@@ -6,6 +6,7 @@ Radar agêntico open-source de **Vagas (qualquer profissão)** e **Freelas (Dev 
 ## Direção Visual (Inegociável)
 - **Estética:** Limpa, precisa e silenciosa, inspirada na clareza de apps nativos da Apple (superfícies neutras em camadas, bordas hairline de 1px, tipografia impecável, números tabulares, bastante respiro, zero ruído visual), mas com **identidade própria do MiraVagas**.
 - **Proibido:** cara de template de IA, gradientes roxo/azul, glow neon, emojis como ícones, textos clichês ("eleve sua carreira", "solução completa"), visual memético ou copiar a cara do ZapFlow/Garimpo.
+- **As 25 diretrizes obrigatórias:** estão no começo do `DESIGN.md` ("Diretrizes obrigatórias de design", D1 a D6) e valem para toda tela, componente ou mudança visual. Antes de dizer que terminou, confira as 25, item por item, em capturas reais de 1440x900, 768x1024 e 390x844, no claro e no escuro.
 - **Método obrigatório:** Seguir a skill `/cara-propria` (`DESIGN.md`, tokens semânticos claro/escuro reais, 1 única cor de ação contida). Antes de considerar qualquer tela pronta, rodar:
   `node "../_referencias/cara-propria/scripts/varredura.mjs" ./src`
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Esteira } from "@/components/esteira/esteira";
-import { SemPerfil } from "@/components/hoje/sem-perfil";
+import { SemPerfil } from "@/components/sem-perfil";
 import { loadChain } from "@/lib/ai/connections";
 import { db } from "@/lib/db";
 import { loadBoard } from "@/lib/opportunities/board";

@@ -34,7 +34,7 @@ export async function saveFocus(db: Db, profileId: string, focus: unknown): Prom
   await db.profile.update({ where: { id: profileId }, data: { focus: parseFocus(focus) } });
 }
 
-/** Só o local, para quem confirma em Hoje o que o currículo já dizia. */
+/** Só o local, para quem confirma em Vagas o que o currículo já dizia. */
 export async function saveLocation(db: Db, profileId: string, location: string): Promise<void> {
   const clean = location.replace(/\s+/g, " ").trim();
   if (!clean || clean.length > 80) throw new TypeError("Local inválido.");

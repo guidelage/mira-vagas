@@ -8,7 +8,7 @@ import { idDaLinha } from "./lista";
 /* O comportamento da mesa de leitura: lista à esquerda, folha à direita e o corte da régua. */
 
 /** Mesmo valor de --breakpoint-mesa. */
-export const duasColunas = () => window.matchMedia("(width >= 50rem)").matches;
+export const duasColunas = () => window.matchMedia("(width >= 48rem)").matches;
 
 const itemDoEndereco = () => new URLSearchParams(window.location.search).get("item");
 

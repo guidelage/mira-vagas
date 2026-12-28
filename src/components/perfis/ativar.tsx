@@ -36,7 +36,7 @@ export function Ativar({ perfil, ativo }: { perfil: { id: string }; ativo: boole
       {ativo ? (
         <p ref={estado} tabIndex={-1} className="flex h-10 items-center gap-2 font-semibold">
           <Check size={16} className="text-ok" />
-          Perfil ativo
+          Foco de busca atual
         </p>
       ) : (
         <button
@@ -45,11 +45,11 @@ export function Ativar({ perfil, ativo }: { perfil: { id: string }; ativo: boole
           onClick={ativar}
           className={botao("acao", "w-full group-has-[form]/prontuario:border group-has-[form]/prontuario:border-linha-forte group-has-[form]/prontuario:bg-superficie group-has-[form]/prontuario:text-tinta")}
         >
-          Ativar perfil
+          Usar como foco de busca
         </button>
       )}
       <p role="status" className="text-meta text-erro not-empty:pt-2">
-        {falhou && "O perfil não foi ativado. Tente de novo."}
+        {falhou && "O foco de busca não foi trocado. Tente de novo."}
       </p>
     </div>
   );

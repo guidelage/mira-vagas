@@ -7,6 +7,8 @@ import { aboveCutoff, highestScore, unscored } from "@/lib/opportunities/select"
 import type { Today, Track } from "@/lib/opportunities/types";
 import type { ProfileSummary } from "@/lib/profiles/types";
 import type { Radar } from "@/lib/radar";
+import { Divisa } from "../affect/divisa";
+import { LinhasEsperando } from "../affect/esqueleto";
 import { botao } from "../botao";
 import { GerarMaterial } from "../material/gerar";
 import { Moldura } from "../moldura";
@@ -102,7 +104,7 @@ export function Mesa({
   const botaoColetar = <Coletar radar={trabalho} variante="linha" />;
   const nadaPassou = oportunidades.length === 0 && hoje.opportunities.length > 0;
   const vazio = nadaPassou ? (
-    <div className="grid justify-items-start gap-4 px-2 py-8">
+    <div className="grid justify-items-start gap-4 px-2 py-8 mesa:px-4">
       <p className="text-tinta-2">{filtrando(filtro) || trilha !== "all" ? "Nada com estes filtros." : "Nada do que chegou está ao seu alcance."}</p>
       {(filtrando(filtro) || trilha !== "all") && (
         <button type="button" onClick={() => mostrar("all", SEM_FILTRO)} className={botao("linha")}>
@@ -111,12 +113,16 @@ export function Mesa({
       )}
     </div>
   ) : maior === null && semNota.length === 0 ? (
-      <div className="grid justify-items-start gap-4 px-2 py-8">
-        <p className="text-tinta-2">As oportunidades da próxima coleta aparecem aqui, da maior nota para a menor.</p>
-        {botaoColetar}
-      </div>
+      trabalho.fase === "collecting" ? (
+        <LinhasEsperando />
+      ) : (
+        <div className="px-2 py-8 mesa:px-4">
+          <p className="text-tinta-2">As oportunidades da próxima coleta aparecem aqui, da maior nota para a menor.</p>
+          <div className="mt-4">{botaoColetar}</div>
+        </div>
+      )
     ) : acima.length === 0 && maior !== null ? (
-      <div className="grid justify-items-start gap-4 px-2 py-8">
+      <div className="grid justify-items-start gap-4 px-2 py-8 mesa:px-4">
         <p className="text-tinta-2">
           Nada chegou a {corte}. A maior nota de hoje é {maior}.
         </p>
@@ -136,7 +142,7 @@ export function Mesa({
     <div className="flex flex-1 flex-col mesa:h-full">
       <Moldura
         contexto={`${perfil.name}, ${longDate(agora)}${perfil.sample ? ". Dados de exemplo." : ""}`}
-        titulo="Hoje"
+        titulo="Vagas"
         resumoVivo
         resumo={
           aviso || trabalho.texto || (
@@ -179,9 +185,9 @@ export function Mesa({
         aoMover={moverCorte}
         aoSoltar={() => salvarCorte()}
       />
-      <div className="relative mt-4 border-t border-linha bg-superficie mesa:grid mesa:min-h-0 flex-1 mesa:grid-cols-[minmax(20rem,5fr)_minmax(0,7fr)]">
+      <div className={`relative mt-4 area area-dupla mesa:grid mesa:min-h-0 flex-1 ${oportunidade || rascunho ? "area-vagas" : "grid-cols-[minmax(0,1fr)]"}`}>
         <Traco radar={trabalho} />
-        <div className={`relative mesa:overflow-y-auto mesa:border-r mesa:border-linha ${aberta ? "atras-da-folha" : ""}`}>
+        <div className={`relative mesa:overflow-y-auto mesa:rounded-folha ${aberta ? "atras-da-folha" : ""}`}>
           {hoje.opportunities.length > 0 && <Filtros hoje={hoje} filtro={filtro} aoMudar={mudarFiltro} />}
           {perfil.focus !== "gig" && hoje.opportunities.length > 0 && <FaltaLocal perfilId={perfil.id} place={hoje.place} />}
           <FaltaNota total={semNotaAoTodo} radar={radar} trabalho={trabalho} temIA={temIA} />
@@ -195,7 +201,7 @@ export function Mesa({
             vazio={vazio}
           />
           {fora > 0 && (
-            <p className="flex flex-wrap items-center gap-x-2 border-t border-linha px-4 py-2 text-meta text-tinta-2">
+            <p className="flex flex-wrap items-center gap-x-2 px-4 py-2 text-meta text-tinta-2">
               {fora === 1 ? "1 fora do que o perfil aceita" : `${fora} fora do que o perfil aceita`}
               <button type="button" onClick={() => mudarFiltro({ regiao: "all" })} className={botao("fantasma", "text-meta text-acao!")}>
                 Mostrar
@@ -203,6 +209,7 @@ export function Mesa({
             </p>
           )}
         </div>
+        {(oportunidade ?? rascunho) && <Divisa nome="vagas" />}
         {oportunidade && (
           <FolhaOportunidade
             key={oportunidade.id}

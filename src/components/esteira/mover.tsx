@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useEffect, useOptimistic, useRef, useState, type Ref } from "react";
+import { PilhaDeAvisos, type Aviso } from "../affect/avisos";
 import { botao } from "../botao";
 import { idDoCartao } from "./cartao";
 
@@ -17,7 +18,7 @@ export interface Movida<T, E extends string> {
   desfeita: boolean;
 }
 
-/** Mudar de etapa: na hora, com volta se o banco recusar, e com desfazer. */
+/** Mudar de etapa, na Esteira: na hora, com volta se o banco recusar, e com desfazer. */
 export function useMover<T extends Movel<E>, E extends string>(salvos: T[], gravar: (id: string, etapa: E, desde: string | null) => Promise<void>) {
   const [itens, mover] = useOptimistic(salvos, (atuais, { id, etapa, desde }: { id: string; etapa: E; desde: string }) =>
     atuais.map((item) => (item.id === id ? { ...item, stage: etapa, since: desde } : item)),
@@ -61,43 +62,47 @@ export function useMover<T extends Movel<E>, E extends string>(salvos: T[], grav
   return { itens, levar, naoMovida, movida, aoDesfazer: () => movida && desfazer(movida), botaoDesfazer };
 }
 
-/** O recado no pé da tela. Fica sempre montado: é uma região viva. */
+/** A última mudança, com volta, no pé da tela. Os outros avisos da tela empilham em cima dela. */
 export function Desfazer({
   texto,
   desfeita,
   aoDesfazer,
+  outros = [],
   ref,
+  className,
 }: {
   texto: string | null;
   desfeita: boolean;
   aoDesfazer: () => void;
+  outros?: readonly Aviso[];
   ref: Ref<HTMLButtonElement>;
+  className?: string;
 }) {
-  return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex justify-center mesa:bottom-6">
-      {texto && (
-        <p className={`pointer-events-auto flex min-h-12 max-w-140 items-center gap-2 rounded-folha border border-linha bg-elevado py-1 pl-4 shadow-alta ${desfeita ? "pr-4" : "pr-1"}`}>
-          <span className="line-clamp-4 min-w-0 flex-1 py-1 wrap-anywhere">{texto}</span>
-          {!desfeita && (
+  const mudanca: Aviso[] = texto
+    ? [
+        {
+          id: "mudanca",
+          texto,
+          acao: !desfeita && (
             <button ref={ref} type="button" onClick={aoDesfazer} className={botao("fantasma", "text-acao!")}>
               Desfazer
             </button>
-          )}
-        </p>
-      )}
-    </div>
-  );
+          ),
+        },
+      ]
+    : [];
+  return <PilhaDeAvisos avisos={[...outros, ...mudanca]} className={className} />;
 }
 
 /** No celular aparece um trilho por vez, e esta grade escolhe qual. */
 export function EscolherEtapa<E extends string>({ etapas, atual, contar, nomes, aoMudar }: { etapas: readonly E[]; atual: E; contar: (etapa: E) => number; nomes: Readonly<Record<E, { nome: string }>>; aoMudar: (etapa: E) => void }) {
   return (
-    <fieldset className="grid grid-cols-3 border-t border-linha mesa:hidden">
+    <fieldset className="grid grid-cols-3 gap-2 px-4 pb-4 mesa:hidden">
       <legend className="sr-only">Etapa</legend>
       {etapas.map((etapa) => (
         <label
           key={etapa}
-          className="relative flex min-h-14 flex-col justify-center border-linha pr-1 pl-4 text-meta text-tinta-2 not-nth-[3n]:border-r nth-[n+4]:border-t has-checked:bg-acao-suave has-checked:font-semibold has-checked:text-tinta has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-acao"
+          className="relative flex min-h-14 flex-col justify-center rounded-cartao px-3 py-2 text-meta text-tinta-2 has-checked:bg-elevado has-checked:font-semibold has-checked:text-tinta has-checked:shadow-contorno not-has-checked:bg-rebaixo/50 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-acao"
         >
           <input
             type="radio"

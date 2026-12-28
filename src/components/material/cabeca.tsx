@@ -9,7 +9,7 @@ export function Cabeca({ perfilId, header: { name, contact }, travado }: { perfi
   const { aberta, abrir, fechar, refBotao } = useEdicao();
   if (aberta || (!name && !travado)) {
     return (
-      <div className="mb-6 rounded-folha border border-linha p-4">
+      <div className="mb-6 rounded-cartao bg-rebaixo/50 p-4">
         <Formulario
           rotulo="Nome e contato"
           gravar={(dados) => saveHeaderAction(perfilId, dados)}

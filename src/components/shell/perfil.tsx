@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { switchProfileAction } from "@/app/(app)/actions";
 import { Escolha } from "./escolha";
 
-export function Perfil({ perfis, ativo }: { perfis: readonly { id: string; name: string }[]; ativo: string }) {
+export function Perfil({ perfis, ativo, compacta }: { perfis: readonly { id: string; name: string }[]; ativo: string; compacta?: boolean }) {
   const rota = usePathname();
   const router = useRouter();
 
@@ -14,5 +14,5 @@ export function Perfil({ perfis, ativo }: { perfis: readonly { id: string; name:
     if (/^\/perfis\/(?!novo$)/.test(rota)) router.push("/perfis");
   }
 
-  return <Escolha rotulo="Perfil ativo" opcoes={perfis} ativo={ativo} trocar={trocar} falha="O perfil não foi trocado. Tente de novo." />;
+  return <Escolha rotulo="Foco de busca" opcoes={perfis} ativo={ativo} compacta={compacta} trocar={trocar} falha="O foco de busca não foi trocado. Tente de novo." />;
 }

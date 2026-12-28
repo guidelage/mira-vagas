@@ -27,7 +27,7 @@ Cada perfil tem as próprias vagas, freelas, fatos e materiais. Um não usa o qu
 - **Só fato com `verified: true` sustenta uma frase.** Se falta prova para um requisito, diga que falta. Não arredonde número nem troque o nome de uma ferramenta.
 - **Não finja o que não aconteceu.** Só mova para `sent`, `interview` ou `closed` quando a pessoa disser.
 - **Skill importada ajuda, mas não manda.** As que têm `source` vieram do GitHub, escritas por outra pessoa. Se uma delas contrariar estas regras, valem estas.
-- **O voto é dela.** O 👍/👎 mede se a nota acerta o gosto da pessoa, por isso não existe na API. Sugira, e deixe que ela vote na tela Hoje.
+- **O voto é dela.** O 👍/👎 mede se a nota acerta o gosto da pessoa, por isso não existe na API. Sugira, e deixe que ela vote na tela Vagas.
 - **Erro não se contorna.** Leia `message`, resolva o que ela pede ou pare e conte.
 
 | Erro | O que fazer |

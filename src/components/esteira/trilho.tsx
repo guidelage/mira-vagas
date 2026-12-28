@@ -2,12 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import type { Total } from "@/lib/opportunities/stages";
+import { Numero } from "../affect/numero";
 import { botao } from "../botao";
 import { textoDoTotal } from "./rotulos";
 
 const DE_CADA_VEZ = 40;
 
-/** Uma etapa. Sem caixa: só a linha que separa da próxima e, ao passar um cartão por cima, o fundo. */
+/** Uma etapa: uma calha rebaixada com os cartões soltos dentro. Ao passar um cartão por cima, ela escurece. */
 export function Trilho<T>({
   etapa,
   nome,
@@ -55,12 +56,14 @@ export function Trilho<T>({
         setPorCima(false);
         if (recebe) aoSoltar();
       }}
-      className={`border-linha mesa:row-span-2 mesa:grid mesa:min-h-0 mesa:grid-rows-subgrid mesa:not-last:border-r ${noCelular ? "" : "max-mesa:hidden"} ${porCima && recebe ? "bg-acao-suave" : ""}`}
+      className={`mesa:row-span-2 mesa:rounded-folha mesa:bg-calha mesa:p-1 mesa:grid mesa:min-h-0 mesa:snap-start mesa:grid-rows-subgrid transition-[background-color] duration-120 ${noCelular ? "" : "max-mesa:hidden"} ${porCima && recebe ? "bg-rebaixo!" : ""}`}
     >
-      <div className="px-4 pt-6 pb-3">
-        <h2 id={`trilho-${etapa}`} className="flex justify-between gap-2 font-semibold">
+      <div className="px-3 pt-2 pb-3 max-mesa:px-6 mesa:pt-3">
+        <h2 id={`trilho-${etapa}`} className="flex items-baseline justify-between gap-2 font-semibold">
           {nome}
-          <span className="font-normal text-tinta-2">{itens.length}</span>
+          <span className="text-nota">
+            <Numero>{String(itens.length)}</Numero>
+          </span>
         </h2>
         <ul className="mt-1 text-meta text-tinta-2">
           {totais.map((total) => (
@@ -69,12 +72,12 @@ export function Trilho<T>({
         </ul>
       </div>
       {itens.length === 0 ? (
-        <p className="border-t border-linha px-4 py-3 text-meta text-tinta-3">{filtrado ? "Nada com este filtro." : vazio}</p>
+        <p className="px-3 pb-3 text-meta text-tinta-3 max-mesa:px-6">{filtrado ? "Nada com este filtro." : vazio}</p>
       ) : (
-        <div className="relative [scrollbar-width:thin] mesa:min-h-0 mesa:overflow-y-auto mesa:overscroll-contain">
-          <ul>{itens.slice(0, visiveis).map(children)}</ul>
+        <div className="relative [scrollbar-width:thin] mesa:min-h-0 mesa:overflow-y-auto mesa:overscroll-contain mesa:rounded-cartao">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 p-px pb-3 max-mesa:px-4">{itens.slice(0, visiveis).map(children)}</ul>
           {resto > 0 && (
-            <div className="border-t border-linha px-2 py-2">
+            <div className="px-2 pb-2">
               <button type="button" onClick={() => setVisiveis(visiveis + DE_CADA_VEZ)} className={botao("fantasma")}>
                 Ver mais {Math.min(resto, DE_CADA_VEZ)} de {resto}
               </button>

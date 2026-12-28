@@ -17,7 +17,7 @@ export function Comando({ rotulo, texto }: { rotulo: string; texto: string }) {
     <div>
       <p className="mb-1 text-meta font-semibold text-tinta-2">{rotulo}</p>
       <div className="flex items-start gap-1 rounded-controle bg-rebaixo">
-        <code className="min-w-0 flex-1 px-2 py-2.5 font-mono text-meta wrap-anywhere select-all">{texto}</code>
+        <code className="min-w-0 flex-1 px-2 py-3 font-mono text-meta wrap-anywhere select-all">{texto}</code>
         <BotaoIcone rotulo={`Copiar: ${rotulo}`} onClick={copiar}>
           {estado === "copiado" ? <Check size={16} className="text-ok" /> : <Copy size={16} />}
         </BotaoIcone>

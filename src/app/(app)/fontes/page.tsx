@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Fontes } from "@/components/fontes/fontes";
-import { SemPerfil } from "@/components/hoje/sem-perfil";
+import { SemPerfil } from "@/components/sem-perfil";
 import { loadSources, summarize } from "@/lib/collectors/status";
 import { db } from "@/lib/db";
 import { loadRadar } from "@/lib/radar";

@@ -12,7 +12,7 @@ import { inFocus } from "./focus.ts";
 import { reachOf } from "./reach.ts";
 import type { Evidence, Opportunity, PendingReview, Today, Verdict } from "./types.ts";
 
-/** Hoje mostra o que ainda pede decisão. Depois disso, a oportunidade é da Esteira. */
+/** Vagas mostra o que ainda pede decisão. Depois disso, a oportunidade é da Esteira. */
 const undecided = (profileId: string) =>
   ({ ...inFocus(profileId), stage: { in: ["found", "triaged"] } }) satisfies Prisma.OpportunityWhereInput;
 

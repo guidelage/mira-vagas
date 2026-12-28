@@ -38,7 +38,7 @@ export function Linha({
       aria-selected={ativa}
       tabIndex={focavel ? 0 : -1}
       onClick={() => aoAbrir(id)}
-      className="relative grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-4 rounded-controle px-2 py-3 text-left not-first:before:absolute not-first:before:top-0 not-first:before:right-2 not-first:before:left-16 not-first:before:border-t not-first:before:border-linha hover:bg-rebaixo/50 mesa:aria-selected:bg-acao-suave mesa:aria-selected:before:hidden mesa:[&[aria-selected=true]+&]:before:hidden"
+      className="relative grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-4 rounded-controle px-2 py-3 text-left not-first:before:absolute not-first:before:top-0 not-first:before:right-2 not-first:before:left-16 not-first:before:border-t not-first:before:border-linha transition-[background-color,box-shadow] duration-120 hover:bg-rebaixo/50 mesa:aria-selected:bg-acao-suave mesa:aria-selected:before:hidden mesa:[&[aria-selected=true]+&]:before:hidden"
     >
       <span className="flex justify-end text-tinta-2">{marca}</span>
       <span>
@@ -56,7 +56,7 @@ export function Linha({
 export function Grupo({ id, titulo, total, children }: { id: string; titulo: string; total: number; children: ReactNode }) {
   return (
     <div role="group" aria-labelledby={id}>
-      <p id={id} className="flex justify-between px-2 pt-4 pb-2 text-meta font-semibold text-tinta-2">
+      <p id={id} className="flex justify-between px-2 pt-4 pb-2 text-meta mesa:pl-4 font-semibold text-tinta-2">
         {titulo}
         <span className="font-normal text-tinta-3">{total}</span>
       </p>
@@ -131,7 +131,7 @@ export function Lista({
   return (
     <div className="@container p-2">
       {ids.length > 0 && (
-        <div role="listbox" aria-label="Para decidir hoje" onKeyDown={(evento) => andarNaLista(evento, aoAbrir)}>
+        <div role="listbox" aria-label="Para decidir" onKeyDown={(evento) => andarNaLista(evento, aoAbrir)}>
           {pendentes.length > 0 && (
             <Grupo id="grupo-pendentes" titulo="Esperando você" total={pendentes.length}>
               {pendentes.map((item) => {

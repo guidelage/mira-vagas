@@ -1,7 +1,7 @@
 import "server-only";
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
-import { COOKIES, parseTheme } from "./preferences";
+import { COOKIES, parseSplits, parseTheme } from "./preferences";
 import { InvalidInput, type Errors } from "./profiles/input";
 
 export async function readPreferences() {
@@ -9,6 +9,7 @@ export async function readPreferences() {
   return {
     theme: parseTheme(jar.get(COOKIES.theme)?.value),
     sidebarCollapsed: jar.get(COOKIES.sidebar)?.value === "recolhida",
+    splits: parseSplits(jar.get(COOKIES.split)?.value),
   };
 }
 

@@ -17,6 +17,7 @@ import { atsScore } from "@/lib/materials/ats";
 import { findAvoided } from "@/lib/materials/avoid";
 import { review, toText, type Line } from "@/lib/materials/lines";
 import type { Channel, Piece, Workspace } from "@/lib/materials/types";
+import { Divisa } from "../affect/divisa";
 import { botao } from "../botao";
 import { Seletor } from "../formulario";
 import { Cabeca } from "./cabeca";
@@ -185,8 +186,8 @@ export function Folha({
 
   return (
     <>
-      <div className="relative border-t border-linha bg-superficie mesa:min-h-0 flex-1 max-larga:mesa:overflow-y-auto larga:grid larga:grid-cols-[minmax(0,1fr)_19rem]">
-        <section aria-label={nome} className="relative px-2 py-6 mesa:px-8 mesa:py-8 larga:min-h-0 larga:overflow-y-auto">
+      <div className="relative area mesa:min-h-0 flex-1 max-larga:mesa:overflow-y-auto mesa:px-2 larga:grid larga:gap-2 area-material">
+        <section aria-label={nome} className="relative px-2 py-6 painel mesa:px-6 mesa:py-8 larga:min-h-0 larga:overflow-y-auto">
           <Documento
             lines={texto.lines}
             aoMudar={(lines) => editar({ lines })}
@@ -219,13 +220,14 @@ export function Folha({
             }
           />
         </section>
-        <aside aria-label="Sobre este material" className="relative @container grid content-start gap-6 border-linha px-4 py-6 max-larga:border-t mesa:px-10 mesa:py-8 larga:min-h-0 larga:overflow-y-auto larga:border-l larga:px-6">
+        <Divisa nome="material" rotulo="Largura do documento" className="max-larga:hidden!" />
+        <aside aria-label="Sobre este material" className="relative @container grid content-start gap-6 border-linha px-4 py-6 max-mesa:border-t painel mesa:max-larga:mt-2 mesa:px-6 mesa:py-8 larga:min-h-0 larga:overflow-y-auto">
           {lado}
           <Recibo peca={peca} />
         </aside>
       </div>
 
-      <div className="border-t border-linha bg-superficie px-4 py-3 max-mesa:sticky max-mesa:bottom-[calc(3.25rem+1px+max(0.25rem,env(safe-area-inset-bottom)))] max-mesa:-mb-6 max-mesa:pb-2 mesa:flex-none mesa:px-10 mesa:py-4">
+      <div className="max-mesa:bg-superficie px-4 py-3 max-mesa:border-t max-mesa:border-linha max-mesa:sticky max-mesa:bottom-[calc(3.25rem+1px+max(0.25rem,env(safe-area-inset-bottom)))] max-mesa:pb-2 mesa:flex-none mesa:px-8 mesa:py-4">
         {refazer && (
           <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-linha pb-3">
             <p className="basis-full text-tinta-2">

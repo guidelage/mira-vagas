@@ -12,11 +12,17 @@ export const loadProfiles = cache(async () => {
   return { profiles, active: await findActive(db, profiles) };
 });
 
+/** Como está cada fonte. A barra e Hoje mostram a mesma conta. */
+export const loadHealth = cache((profile: ProfileSummary) => loadSources(db, profile, new Date()));
+/** Fatos que vieram do currículo e a pessoa ainda não conferiu. */
+export const countUnverified = cache((profileId: string) => db.factBankItem.count({ where: { profileId, verifiedAt: null } }));
+
 /** O que a barra lateral mostra do perfil ativo. */
 export async function loadSidebar(profile: ProfileSummary) {
-  const [aboveCutoff, sources] = await Promise.all([
+  const [aboveCutoff, sources, unverified] = await Promise.all([
     countAboveCutoff(db, profile),
-    loadSources(db, profile, new Date()),
+    loadHealth(profile),
+    countUnverified(profile.id),
   ]);
-  return { aboveCutoff, sources: summarize(sources) };
+  return { aboveCutoff, sources: summarize(sources), unverified };
 }

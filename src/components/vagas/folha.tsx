@@ -35,7 +35,7 @@ const SECAO = "mt-8 text-secao";
  */
 export function Estrutura({
   gaveta = false,
-  lista = "Hoje",
+  lista = "Vagas",
   aberta,
   aoVoltar,
   refVoltar,
@@ -52,30 +52,30 @@ export function Estrutura({
   barra: ReactNode;
 }) {
   const fechar = useFecharJanela(aoVoltar);
-  const margem = gaveta ? "px-4 mesa:px-6" : "px-4 mesa:px-10";
+  const margem = gaveta ? "px-4 mesa:px-6" : "px-4 larga:px-8 mesa:px-6";
   return (
     <article
       aria-labelledby="titulo-folha"
       data-folha={aberta ? "aberta" : "fechada"}
-      className={`flex min-h-0 flex-col bg-superficie ${gaveta ? "h-full" : "folha-movel max-mesa:fixed max-mesa:inset-0 max-mesa:z-30"}`}
+      className={`flex min-h-0 flex-col ${gaveta ? "h-full" : "folha-movel painel max-mesa:bg-superficie max-mesa:fixed max-mesa:inset-0 max-mesa:z-30"}`}
     >
       <button
         ref={refVoltar}
         type="button"
         onClick={gaveta ? fechar : aoVoltar}
-        className={`flex h-12 flex-none items-center gap-2 border-b border-linha font-semibold text-acao -outline-offset-2 ${margem} ${gaveta ? "" : "mesa:hidden"}`}
+        className={`flex h-12 flex-none items-center gap-2 font-semibold text-acao -outline-offset-2 ${margem} ${gaveta ? "" : "mesa:hidden"}`}
       >
         {gaveta ? <X size={20} /> : <ArrowLeft size={20} />}
         {gaveta ? "Fechar" : lista}
       </button>
-      <div className={`relative min-h-0 flex-1 overflow-y-auto overscroll-contain py-6 ${margem} ${gaveta ? "" : "mesa:py-8"}`}>
-        <h2 id="titulo-folha" className={`text-nota wrap-anywhere ${gaveta ? "" : "mesa:text-folha"}`}>
+      <div className={`relative min-h-0 flex-1 overflow-y-auto overscroll-contain pt-4 pb-8 mesa:pt-6 ${margem} ${gaveta ? "" : "larga:pt-8"}`}>
+        <h2 id="titulo-folha" className={`text-nota wrap-anywhere ${gaveta ? "" : "larga:text-folha"}`}>
           {titulo}
         </h2>
         <p className="mt-1 text-tinta-2 wrap-anywhere">{subtitulo}</p>
         {children}
       </div>
-      <div className={`flex-none border-t border-linha pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] mesa:pt-4 ${margem}`}>
+      <div className={`flex-none border-t border-linha pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] ${margem}`}>
         {barra}
       </div>
     </article>
@@ -170,7 +170,7 @@ export function FolhaOportunidade({
             {votoPerdido && <span className="text-erro">Seu retorno não foi salvo. Tente de novo. </span>}
             {veredito?.vote === "down" && veredito.reason && `Anotado: ${MOTIVOS[veredito.reason].toLowerCase()}.`}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {acao}
             {item.url && (
               <a
@@ -178,10 +178,10 @@ export function FolhaOportunidade({
                 target="_blank"
                 rel="noreferrer"
                 title={vaga ? "Abrir vaga" : "Abrir freela"}
-                className={botao("linha", `max-mesa:h-12 max-mesa:w-12 max-mesa:px-0! ${estrutura.gaveta ? "w-10 px-0!" : ""}`)}
+                className={botao("linha", `max-mesa:h-12 ${estrutura.gaveta ? "w-10 px-0! max-mesa:w-12" : "max-larga:w-11 max-larga:px-0! max-mesa:w-12"}`)}
               >
                 <ExternalLink size={16} />
-                <span className={estrutura.gaveta ? "sr-only" : "max-mesa:sr-only"}>{vaga ? "Abrir vaga" : "Abrir freela"}</span>
+                <span className={estrutura.gaveta ? "sr-only" : "max-larga:sr-only"}>{vaga ? "Abrir vaga" : "Abrir freela"}</span>
               </a>
             )}
             <span className="flex gap-2 mesa:ml-auto">

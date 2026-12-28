@@ -5,12 +5,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 const ABA =
-  "flex h-11 items-center gap-2 rounded-t-controle border border-transparent px-4 text-tinta-2 hover:text-tinta " +
-  "aria-[current=page]:border-linha aria-[current=page]:border-b-superficie aria-[current=page]:bg-superficie " +
-  "aria-[current=page]:font-semibold aria-[current=page]:text-tinta";
+  "relative flex h-11 items-center gap-2 text-tinta-2 transition-[color] duration-120 hover:text-tinta aria-[current=page]:font-semibold aria-[current=page]:text-tinta " +
+  "aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-pilula aria-[current=page]:after:bg-acao";
 
 /**
- * Uma aba de pasta por perfil. A aberta emenda na folha logo abaixo. Quando não
+ * Uma aba por perfil. A aberta leva o traço na cor de ação, como em Conexões. Quando não
  * cabem, a fila rola de lado: o corte esmaece e, no mouse, ganha uma seta.
  */
 export function Abas({
@@ -54,12 +53,12 @@ export function Abas({
     });
 
   return (
-    <nav aria-label="Perfis cadastrados" className="relative z-1 -mb-px w-full max-w-300 flex-none">
+    <nav aria-label="Perfis cadastrados" className="relative z-1 w-full max-w-300 flex-none">
       <ul
         ref={fila}
         data-antes={resto.antes || undefined}
         data-depois={resto.depois || undefined}
-        className="fila flex scroll-px-14 overflow-x-auto overscroll-x-contain px-4 mesa:px-10"
+        className="fila flex scroll-px-14 overflow-x-auto overscroll-x-contain gap-6 border-b border-linha px-4 mesa:px-8"
       >
         {perfis.map(({ id, name }) => (
           <li key={id} className="max-w-64 flex-none mesa:max-w-80">

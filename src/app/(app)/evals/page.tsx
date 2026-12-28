@@ -50,8 +50,8 @@ export default async function PaginaEvals() {
         }
         className="w-full max-w-300"
       />
-      <div className="relative flex-1 border-t border-linha bg-superficie mesa:min-h-0 mesa:overflow-y-auto">
-        <div className="max-w-300 px-4 mesa:px-10">
+      <div className="relative flex-1 area area-rola mesa:min-h-0 mesa:overflow-y-auto">
+        <div className="grid max-w-300 grid-cols-[minmax(0,1fr)] gap-2 p-2">
           {active && <Precisao votados={judged} semNota={unscored} corte={active.cutoff} />}
           <Custos gasto={gasto} tetoCents={tetoCents} linhas={linhas} chamadas={calls} total={total} agentes={agentes} />
         </div>

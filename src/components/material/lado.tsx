@@ -106,7 +106,7 @@ export function LadoDossie({ peca, visitas, hospedagem, agora }: { peca: Piece; 
       <div className="grid gap-2">
         <h2 className="font-semibold">Endereço</h2>
         {publicUrl ? (
-          <a href={publicUrl} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 text-acao underline-offset-3 wrap-anywhere hover:underline mesa:min-h-0">
+          <a href={publicUrl} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 text-acao underline underline-offset-3 wrap-anywhere mesa:min-h-0">
             {publicUrl.replace("https://", "")}
           </a>
         ) : (

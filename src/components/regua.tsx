@@ -31,7 +31,7 @@ export function Regua({
   const rotuloDireita = corte < 15;
 
   return (
-    <div className="@container relative mx-4 rounded-controle outline-offset-4 has-focus-visible:outline-2 has-focus-visible:outline-acao mesa:mx-10">
+    <div className="@container relative mx-4 rounded-controle outline-offset-4 has-focus-visible:outline-2 has-focus-visible:outline-acao mesa:mx-8">
       <div className="px-2">
         <svg width="100%" height={ALTURA} aria-hidden="true" className="block overflow-visible">
           <Escala />
@@ -64,9 +64,9 @@ export function Regua({
           })}
           {/* Arrastada, a agulha fica no dedo. Mudada por um botão, ela anda até a nota. */}
           <g className="agulha" style={{ transform: `translateX(${corte}%)` }}>
-            <line y2={BASE + 14} strokeWidth={2} className="stroke-acao" />
+            <line y1={2} y2={BASE + 14} strokeWidth={4} strokeLinecap="round" className="stroke-acao" />
             <text
-            dx={rotuloDireita ? 8 : -8}
+            dx={rotuloDireita ? 10 : -10}
             y={11}
             textAnchor={rotuloDireita ? "start" : "end"}
             className="fill-acao text-meta font-semibold"

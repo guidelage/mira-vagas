@@ -6,9 +6,9 @@ import type { DragEvent } from "react";
 export const idDoCartao = (id: string) => `cartao-${id}`;
 
 const CONTROLE =
-  "relative flex size-8 items-center justify-center rounded-controle text-tinta-2 hover:bg-rebaixo hover:text-tinta max-mesa:size-11 pointer-coarse:size-11";
+  "relative flex size-8 items-center justify-center rounded-segmento text-tinta-2 hover:bg-rebaixo hover:text-tinta max-mesa:size-11 pointer-coarse:size-11";
 
-/** Uma linha do trilho. Arrasta com o mouse; com teclado ou toque, os dois controles fazem o mesmo. */
+/** Um cartão do trilho. Arrasta com o mouse; com teclado ou toque, os dois controles fazem o mesmo. */
 export function Cartao<E extends string>({
   id,
   titulo,
@@ -65,7 +65,7 @@ export function Cartao<E extends string>({
         evento.currentTarget.querySelector("button")?.focus({ preventScroll: true });
         aoAbrir();
       }}
-      className={`group relative cursor-pointer border-t border-linha px-4 pt-3 pb-1 transition-opacity duration-120 hover:bg-rebaixo/50 ${arrastado ? "opacity-40" : ""}`}
+      className={`group relative cursor-pointer rounded-cartao bg-elevado px-3 pt-3 pb-1 shadow-contorno transition-[opacity,box-shadow] duration-180 hover:shadow-contorno-forte ${arrastado ? "opacity-40" : ""}`}
     >
       <button type="button" id={idDoCartao(id)} className="line-clamp-3 text-left font-semibold wrap-anywhere">
         {titulo}

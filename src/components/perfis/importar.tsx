@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { flushSync } from "react-dom";
 import { buildProfileAction, importResumeAction } from "@/app/(app)/perfis/actions";
 import { MAX_FILE_BYTES, TOO_BIG } from "@/lib/resume/limits";
+import { Pensando } from "../affect/pensando";
 import { botao } from "../botao";
 import { Campo, Formulario, useEdicao, type Resposta } from "../formulario";
 
@@ -84,7 +85,9 @@ export function Importar({ leitor }: { leitor: string | null }) {
       <div role="status" className={ocupado ? "mt-6 border-y border-linha py-6" : ""}>
         {ocupado && (
           <>
-            <p className="font-semibold">{fase === "lendo" ? "Lendo o texto do currículo" : "Montando o perfil"}</p>
+            <p className="font-semibold">
+              <Pensando fases={[fase === "lendo" ? "Lendo o texto do currículo" : "Montando o perfil"]} />
+            </p>
             <p className="mt-1 max-w-[66ch] text-tinta-2">
               {fase === "lendo"
                 ? "Isso acontece neste computador."

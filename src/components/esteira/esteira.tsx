@@ -4,17 +4,16 @@ import { useRef, useState } from "react";
 import { moveOpportunityAction } from "@/app/(app)/actions";
 import { age, longDate, payRate } from "@/lib/format";
 import { IN_PROGRESS, isStalled, nextStage, railOf, STAGES, totals, type BoardItem, type BoardStage } from "@/lib/opportunities/stages";
-import type { Currency, Track } from "@/lib/opportunities/types";
 import type { ProfileSummary } from "@/lib/profiles/types";
 import type { Radar } from "@/lib/radar";
+import { filtrar, MenuDeFiltros } from "../affect/filtros";
 import { botao } from "../botao";
-import { DarNota } from "../hoje/avisos";
-import { FolhaOportunidade } from "../hoje/folha";
-import { useVereditos } from "../hoje/vereditos";
+import { DarNota } from "../vagas/avisos";
+import { FolhaOportunidade } from "../vagas/folha";
+import { useVereditos } from "../vagas/vereditos";
 import { GerarMaterial } from "../material/gerar";
 import { Moldura } from "../moldura";
 import { useRadar } from "../radar";
-import { Segmentado } from "../segmentado";
 import { Cartao } from "./cartao";
 import { Gaveta } from "./gaveta";
 import type { AlcaDaJanela } from "../janela";
@@ -22,10 +21,15 @@ import { Desfazer, EscolherEtapa, useMover } from "./mover";
 import { ETAPAS, MOEDAS } from "./rotulos";
 import { Trilho } from "./trilho";
 
-const TRILHAS = [
-  { valor: "all", rotulo: "Tudo" },
-  { valor: "job", rotulo: "Vagas" },
-  { valor: "gig", rotulo: "Freelas" },
+type Filtro = "vagas" | "freelas" | "parada" | "semMaterial" | "semValor" | "BRL" | "USD" | "EUR";
+const TRILHA = [
+  { valor: "vagas", rotulo: "Vagas", grupo: "trilha" },
+  { valor: "freelas", rotulo: "Freelas", grupo: "trilha" },
+] as const;
+const SITUACAO = [
+  { valor: "parada", rotulo: "Paradas", grupo: "parada" },
+  { valor: "semMaterial", rotulo: "Sem material", grupo: "semMaterial" },
+  { valor: "semValor", rotulo: "Sem valor", grupo: "semValor" },
 ] as const;
 
 const TODAS = STAGES.map((valor) => ({ valor, nome: ETAPAS[valor].nome }));
@@ -52,19 +56,27 @@ export function Esteira({
 }) {
   const trabalho = useRadar(perfil.id, radar);
   const { itens, levar: mudar, naoMovida, movida, aoDesfazer, botaoDesfazer } = useMover<BoardItem, BoardStage>(salvos, moveOpportunityAction);
-  const [trilha, setTrilha] = useState<"all" | Track>("all");
-  const [moeda, setMoeda] = useState<"all" | Currency>("all");
+  const [filtros, setFiltros] = useState<Filtro[]>([]);
   const [noCelular, setNoCelular] = useState<BoardStage>(() => primeiraEtapa(salvos));
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [abertaId, setAbertaId] = useState<string | null>(null);
   const gaveta = useRef<AlcaDaJanela>(null);
   const retorno = useVereditos();
 
-  // Quem procura só vaga quase sempre vê uma moeda só, e aí não há o que filtrar.
-  const variasMoedas = new Set(itens.flatMap(({ pay }) => pay?.currency ?? [])).size > 1;
-  const visiveis = itens.filter(
-    ({ track, pay }) => (trilha === "all" || track === trilha) && (moeda === "all" || pay?.currency === moeda),
-  );
+  const casa: Record<Filtro, (item: BoardItem) => boolean> = {
+    vagas: ({ track }) => track === "job",
+    freelas: ({ track }) => track === "gig",
+    parada: (item) => isStalled(item, agora),
+    semMaterial: ({ stage }) => stage === "found" || stage === "triaged",
+    semValor: ({ pay }) => pay === null,
+    BRL: ({ pay }) => pay?.currency === "BRL",
+    USD: ({ pay }) => pay?.currency === "USD",
+    EUR: ({ pay }) => pay?.currency === "EUR",
+  };
+  // Só entra no menu o que separa alguma coisa: um perfil só de vagas não filtra por trilha, nem quem vê uma moeda só filtra por moeda.
+  const moedas = MOEDAS.filter(({ valor }) => itens.some(casa[valor]));
+  const opcoes = [...(perfil.focus === "both" ? TRILHA : []), ...SITUACAO, ...(moedas.length > 1 ? moedas : [])].map((opcao) => ({ ...opcao, total: itens.filter(casa[opcao.valor]).length }));
+  const visiveis = filtrar(itens, opcoes, filtros, casa);
   const aberta = itens.find(({ id }) => id === abertaId);
   const pego = itens.find(({ id }) => id === arrastando);
 
@@ -99,30 +111,7 @@ export function Esteira({
             "Nada em andamento ainda"
           )
         }
-        controles={
-          <div className="flex w-full flex-col items-end gap-2 larga:flex-row">
-            {perfil.focus === "both" && (
-              <Segmentado
-                nome="trilha"
-                legenda="O que mostrar"
-                opcoes={TRILHAS}
-                valor={trilha}
-                aoMudar={setTrilha}
-                className="max-mesa:w-full mesa:*:min-w-18"
-              />
-            )}
-            {(perfil.focus !== "job" || variasMoedas) && (
-              <Segmentado
-                nome="moeda"
-                legenda="Moeda"
-                opcoes={MOEDAS}
-                valor={moeda}
-                aoMudar={setMoeda}
-                className="max-mesa:w-full mesa:*:min-w-14"
-              />
-            )}
-          </div>
-        }
+        controles={itens.length > 0 && <MenuDeFiltros filtros={opcoes} ligados={filtros} aoMudar={setFiltros} />}
       />
 
       <EscolherEtapa
@@ -133,19 +122,19 @@ export function Esteira({
         aoMudar={setNoCelular}
       />
 
-      <div className="relative border-t border-linha bg-superficie max-mesa:min-h-60 mesa:min-h-0 flex-1 mesa:overflow-x-auto">
-        <div className="mesa:grid mesa:h-full mesa:min-w-300 mesa:grid-cols-6 mesa:grid-rows-[auto_minmax(0,1fr)] mesa:px-6">
+      <div className="relative area max-mesa:min-h-60 max-mesa:pt-2 mesa:min-h-0 flex-1 mesa:snap-x mesa:scroll-px-2 mesa:overflow-x-auto">
+        <div className="mesa:grid mesa:h-full mesa:min-w-290 mesa:grid-cols-6 mesa:grid-rows-[auto_minmax(0,1fr)] mesa:gap-x-2 mesa:px-2 mesa:pb-2">
           {STAGES.map((etapa) => {
             const doTrilho = railOf(visiveis, etapa);
             return (
               <Trilho
                 // Trocar o filtro recomeça a lista do topo.
-                key={`${etapa}-${trilha}-${moeda}`}
+                key={`${etapa}-${filtros.join()}`}
                 etapa={etapa}
                 {...ETAPAS[etapa]}
                 itens={doTrilho}
                 totais={totals(doTrilho)}
-                filtrado={trilha !== "all" || moeda !== "all"}
+                filtrado={filtros.length > 0}
                 noCelular={etapa === noCelular}
                 recebe={pego !== undefined && pego.stage !== etapa}
                 aoSoltar={() => pego && levar(pego, etapa)}

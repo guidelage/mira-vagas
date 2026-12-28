@@ -22,7 +22,8 @@ A busca por clientes, que já morou aqui, é outro produto, em outro repositóri
    - Rascunho de abordagem/proposta por canal (DM Reddit, Upwork, e-mail, WhatsApp) respeitando modo Rascunho-Primeiro e lista negra.
    - Dossiê/Proposta HTML interativa (`/p/[slug]` + publicação opcional Cloudflare Pages com contagem de visitas/cliques).
 5. **Interface (`src/app/(app)/`)**:
-   - `Hoje` (foco diário: melhores oportunidades acima da nota de corte + ações pendentes)
+   - `Hoje` (`/`, só leitura: funil da Esteira, o que espera a pessoa (`src/lib/home.ts`), passos que faltam, última coleta e precisão)
+   - `Vagas` (`/vagas`: a mesa de triagem, com régua, corte, filtros, lista e ficha)
    - `Esteira` (Kanban: Encontrada -> Triada -> Material Pronto -> Enviada -> Entrevista -> Fechada)
    - `Perfis` (Perfis + Fact Bank)
    - `Fontes` (Coletores ativos, última execução, saúde e disparo manual)
@@ -35,6 +36,7 @@ A busca por clientes, que já morou aqui, é outro produto, em outro repositóri
    - Pasta `skills/` com `SKILL.md` prontos.
 
 ## Acesso (`src/proxy.ts`, `src/lib/access/`)
+- **Abrem sem sessão** o favicon, os ícones e o manifesto (`manifest.webmanifest`), porque o navegador os pede sem cookie. Nada além do nome e do desenho do MiraVagas.
 - **Sem senha, só este computador.** `scripts/servidor.ts` escuta em `127.0.0.1` e o MiraVagas abre direto. O proxy ainda confere o nome no cabeçalho `Host`, para um site não apontar o próprio domínio para cá e ler o painel de dentro do navegador.
 - **Com `MIRA_SENHA`, `npm start` escuta a rede** e todo aparelho entra com ela, inclusive o próprio computador: o que diz de onde vem o pedido pode ser forjado. Senha curta ou incompleta não abre nada, e o terminal diz por quê.
 - **`npm run dev` nunca abre a rede.** Conferido em 27/12/2026: o Next em desenvolvimento atende `/__nextjs_*` (código-fonte, abrir arquivo no editor) antes do proxy, sem senha.
@@ -104,7 +106,7 @@ Na Vercel o MiraVagas se comporta diferente em um lugar só: `inCloud()`. Fora d
 - **Conferido só com uma Cloudflare simulada** (`testing.ts`), em dezembro de 2026. A primeira publicação com conta real ainda precisa ser feita.
 
 ## Dados
-- **Foco:** `Profile.focus` (`job`, `gig` ou `both`) decide o que Hoje, Esteira e Fontes mostram e quais fontes rodam. É filtro de leitura (`src/lib/opportunities/focus.ts`): trocar o foco esconde, não apaga. A importação do currículo sugere; a pessoa troca em um clique.
+- **Foco:** `Profile.focus` (`job`, `gig` ou `both`) decide o que Hoje, Vagas, Esteira e Fontes mostram e quais fontes rodam. É filtro de leitura (`src/lib/opportunities/focus.ts`): trocar o foco esconde, não apaga. A importação do currículo sugere; a pessoa troca em um clique.
 - **Onde:** SQLite em `dados/mira.db` (Prisma 7, `prisma/schema.base.prisma`). `npm run dev` e `npm start` aplicam as migrações pendentes. Mudou o schema: `npm run db:migrate -- --name o-que-mudou`. Coluna `Json` nova com valor padrão: o Prisma escreve `DEFAULT []`, que o SQLite lê como texto vazio e deixa ilegível a linha que já existia. Troque por `DEFAULT '[]'` na migração antes de aplicar.
 - **Oportunidade é do perfil:** o mesmo anúncio em dois perfis são duas linhas, cada uma com nota, etapa e 👍/👎 próprios. As duas travas anti-duplicação (URL canônica e hash de empresa + título) valem dentro do perfil.
 - **Perfil serve para qualquer profissão:** nome, busca, habilidades e o que descarta são texto livre. Só vínculo, modalidade, moeda e capítulo do fato são listas fechadas (`src/lib/profiles/types.ts`). Lista vazia quer dizer "qualquer". Salário e valor-hora guardam cada um a sua moeda; `defaultCurrency` vale para anúncio que não diz a moeda.

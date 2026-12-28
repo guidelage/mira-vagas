@@ -24,7 +24,7 @@ export const isStalled = (item: Pick<BoardItem, "since" | "stage">, now: string)
   IN_PROGRESS.includes(item.stage) && daysIn(item, now) >= STALLED_DAYS;
 
 /**
- * Antes de a pessoa agir, a maior nota primeiro, como em Hoje. Depois, quem está
+ * Antes de a pessoa agir, a maior nota primeiro, como em Vagas. Depois, quem está
  * parada há mais tempo. Fechada: a mais recente.
  */
 export function railOf(items: readonly BoardItem[], stage: BoardStage): BoardItem[] {

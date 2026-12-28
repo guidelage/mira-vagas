@@ -21,7 +21,10 @@ function deslizar({ currentTarget: escolhido }: ChangeEvent<HTMLInputElement>) {
   );
 }
 
-/** Grupo de rádio nativo: setas do teclado e leitor de tela sem código extra. */
+/**
+ * Grupo de rádio nativo: setas do teclado e leitor de tela sem código extra. O desenho segue o
+ * segmented-control-clean do affectUI (MIT, Florian Höller).
+ */
 export function Segmentado<T extends string>({
   nome,
   legenda,
@@ -45,7 +48,7 @@ export function Segmentado<T extends string>({
           key={opcao.valor}
           data-ligado={opcao.valor === valor ? "" : undefined}
           title={opcao.icone ? opcao.rotulo : undefined}
-          className="relative flex h-9 flex-1 items-center justify-center rounded-segmento text-tinta-2 transition-colors duration-120 ease-out hover:text-tinta has-checked:font-semibold has-checked:text-tinta has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-acao max-mesa:h-11"
+          className="relative flex h-9 flex-1 items-center justify-center rounded-segmento px-3 whitespace-nowrap text-tinta-2 transition-[color,scale] duration-120 ease-out active:scale-98 hover:text-tinta has-checked:font-semibold has-checked:text-tinta has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-acao max-mesa:h-11 pointer-coarse:h-11"
         >
           <input
             type="radio"
@@ -58,7 +61,7 @@ export function Segmentado<T extends string>({
             }}
             className="absolute inset-0 z-2 size-full cursor-pointer appearance-none opacity-0"
           />
-          <span data-marca aria-hidden="true" className={`absolute inset-0 origin-top-left rounded-segmento bg-elevado ring-1 ring-linha ${opcao.valor === valor ? "" : "hidden"}`} />
+          <span data-marca aria-hidden="true" className={`absolute inset-0 origin-top-left rounded-segmento bg-elevado shadow-contorno ${opcao.valor === valor ? "" : "hidden"}`} />
           {opcao.icone && <span className="relative z-1">{opcao.icone}</span>}
           <span data-texto={opcao.rotulo} className={opcao.icone ? "sr-only" : "guarda-negrito relative z-1 text-center"}>
             {opcao.rotulo}

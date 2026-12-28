@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import type { HostView } from "@/lib/dossier/host";
 import type { Visits } from "@/lib/dossier/visits";
 import { materialHref, type MaterialKind, type Workspace } from "@/lib/materials/types";
+import { Pensando } from "../affect/pensando";
 import { botao } from "../botao";
 import { Moldura } from "../moldura";
 import { Segmentado } from "../segmentado";
@@ -96,16 +97,18 @@ export function Material({
           agora={agora}
         />
       ) : (
-        <div className="relative flex-1 border-t border-linha bg-superficie px-4 py-8 mesa:min-h-0 mesa:overflow-y-auto mesa:px-10">
+        <div className="relative flex-1 area area-rola px-4 py-8 mesa:min-h-0 mesa:overflow-y-auto mesa:px-8">
           {andamento?.running ? (
             <>
               <div aria-hidden="true" className="absolute inset-x-0 -top-px h-0.5 overflow-hidden">
                 <div className="andamento h-full w-1/3 bg-acao" />
               </div>
-              <div role="status">
-                <p className="text-secao">Escrevendo {nome.toLowerCase()}</p>
+              <div>
+                <p className="text-secao">
+                  <Pensando key={kind} fases={[`Escrevendo ${nome.toLowerCase()}`]} />
+                </p>
                 <p className="mt-1 max-w-[60ch] text-tinta-2">
-                  {andamento.notice ?? `${mesa.writer ? `${mesa.writer},` : "A IA"} está lendo o anúncio e ${mesa.facts.length === 1 ? "1 fato confirmado" : `${mesa.facts.length} fatos confirmados`}. Pode sair desta tela: ele fica guardado aqui e em Hoje.`}
+                  {andamento.notice ?? `${mesa.writer ? `${mesa.writer},` : "A IA"} está lendo o anúncio e ${mesa.facts.length === 1 ? "1 fato confirmado" : `${mesa.facts.length} fatos confirmados`}. Pode sair desta tela: ele fica guardado aqui e em Vagas.`}
                 </p>
               </div>
             </>

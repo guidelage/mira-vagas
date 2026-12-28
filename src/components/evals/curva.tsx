@@ -55,7 +55,7 @@ export function Curva({ faixas, corte }: { faixas: readonly Band[]; corte: numbe
             <Escala />
           </g>
           <line x1="0" x2="100%" y1={CHAO} y2={TOPO} strokeDasharray="2 6" className="stroke-linha-campo" />
-          <line x1={`${corte}%`} x2={`${corte}%`} y1={0} y2={CHAO + 14} strokeWidth={2} className="stroke-acao" />
+          <line x1={`${corte}%`} x2={`${corte}%`} y1={0} y2={CHAO + 14} strokeWidth={2} strokeLinecap="round" className="stroke-acao" />
           <text
             x={`${corte}%`}
             dx={rotuloDireita ? 8 : -8}

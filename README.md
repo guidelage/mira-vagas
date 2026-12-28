@@ -21,10 +21,11 @@ Prefere ser guiado? `npm run setup` faz a instalação e oferece perfis de exemp
 
 | Tela | Para quê |
 | --- | --- |
-| **Hoje** | O que passou da sua nota de corte, com o fato que comprova cada requisito e o que falta. |
+| **Hoje** | O começo do dia: o funil inteiro, o que espera você e o que falta ligar. |
+| **Vagas** | O que passou da sua nota de corte, com o fato que comprova cada requisito e o que falta. |
+| **Fontes** | Cada coletor nas últimas 24 horas e por que algum falhou. |
 | **Esteira** | Da encontrada à fechada, com há quantos dias cada uma está parada. |
 | **Perfis** | Um por tipo de busca, com o Fact Bank: os fatos sobre você que podem ser citados. |
-| **Fontes** | Cada coletor nas últimas 24 horas e por que algum falhou. |
 | **Evals e custos** | Se a nota acerta o seu gosto, medido pelos seus 👍 e 👎, e quanto custou. |
 | **Conexões** | Em três abas: IA e custos, Fontes e publicação, Agentes e acesso. |
 | **Material** | Currículo, proposta e dossiê, com a prova de cada frase ao lado. |

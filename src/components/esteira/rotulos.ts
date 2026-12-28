@@ -18,8 +18,7 @@ export function textoDoTotal({ currency, period, amount, upTo }: Total): string 
 }
 
 export const MOEDAS = [
-  { valor: "all", rotulo: "Todas" },
-  { valor: "BRL", rotulo: "R$" },
-  { valor: "USD", rotulo: "US$" },
-  { valor: "EUR", rotulo: "€" },
+  { valor: "BRL", rotulo: "Em reais", grupo: "moeda" },
+  { valor: "USD", rotulo: "Em dólares", grupo: "moeda" },
+  { valor: "EUR", rotulo: "Em euros", grupo: "moeda" },
 ] as const;

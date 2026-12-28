@@ -46,7 +46,7 @@ export function Abas({ abas }: { abas: readonly AbaDeConexoes[] }) {
 
   return (
     <>
-      <div ref={lista} role="tablist" aria-label="Conexões" onKeyDown={aoTeclar} className="grid grid-cols-[auto_auto_auto] justify-between gap-x-4 border-b border-linha px-4 mesa:flex mesa:justify-start mesa:gap-x-6 mesa:px-10">
+      <div ref={lista} role="tablist" aria-label="Conexões" onKeyDown={aoTeclar} className="grid grid-cols-[auto_auto_auto] justify-between gap-x-4 border-b border-linha px-4 mesa:flex mesa:justify-start mesa:gap-x-6 mesa:px-8">
         {abas.map(({ id, rotulo }) => (
           <button
             key={id}
@@ -65,9 +65,9 @@ export function Abas({ abas }: { abas: readonly AbaDeConexoes[] }) {
           </button>
         ))}
       </div>
-      <div className="relative flex-1 bg-superficie mesa:min-h-0 mesa:overflow-y-auto">
+      <div className="relative flex-1 bg-superficie area-rola mesa:bg-transparent mesa:min-h-0 mesa:overflow-y-auto">
         {abas.map(({ id, conteudo }) => (
-          <div key={id} id={`painel-${id}`} role="tabpanel" aria-labelledby={`tab-${id}`} hidden={id !== aberta.id} className="max-w-300 px-4 mesa:px-10">
+          <div key={id} id={`painel-${id}`} role="tabpanel" aria-labelledby={`tab-${id}`} hidden={id !== aberta.id} className="max-w-300 px-4 mesa:px-8">
             {conteudo}
           </div>
         ))}
